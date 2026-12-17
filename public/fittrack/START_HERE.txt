@@ -1,0 +1,17 @@
+FitTrack AI – Smart BMI, Bodybuilding, Workout & Diet Planner
+==============================================================
+
+EASIEST (no internet server needed):
+  Double-click  FitTrack_AI_offline.html  – it opens in Chrome/Edge/Safari and works fully.
+  Your data is saved in that browser on this device.
+
+TO PUT IT ONLINE (phone + PC access):
+  Upload the whole folder (index.html + assets/ + favicon.svg) to any static host,
+  e.g. drag the folder onto https://app.netlify.com/drop, or your college web server.
+  (index.html needs to be served over http(s); it does not open by double-click.)
+
+AI ASSISTANT:
+  Works out of the box with the built-in coach. For ChatGPT-powered answers, run the
+  source project with an OpenAI key (see README.md in FitTrack_AI_source.zip).
+
+Tip: Profile → "Load realistic demo data" to explore every screen instantly.

@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en" class="dark">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/png" href="../images/royal-gym/royal-crest-logo.png" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#070707" />
+    <meta name="description" content="Royal FitTrack AI – Smart 3D Body Model, BMI & Personalized Workout Studio | Royal Fitness Studio Vedasandur" />
+    <title>Royal FitTrack AI – 3D Body & Workout Studio | Royal Fitness Studio Vedasandur</title>
+    <script>
+      try {
+        if (window.self !== window.top) {
+          document.documentElement.classList.add('embedded-in-modal');
+        }
+        var state = JSON.parse(localStorage.getItem('fittrack-ai-v1') || '{}');
+        state.theme = 'dark';
+        localStorage.setItem('fittrack-ai-v1', JSON.stringify(state));
+        document.documentElement.classList.add('dark');
+      } catch (e) {
+        document.documentElement.classList.add('dark');
+      }
+    </script>
+    <style>
+      html.embedded-in-modal .royal-fittrack-banner {
+        display: none !important;
+      }
+    </style>
+    <script type="module" crossorigin src="./assets/index-D8RTnSd8.js"></script>
+    <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BLXQ4ufn.js">
+    <link rel="modulepreload" crossorigin href="./assets/charts-CBOnU1lC.js">
+    <link rel="modulepreload" crossorigin href="./assets/three-C2kFkoAV.js">
+    <link rel="modulepreload" crossorigin href="./assets/ui-jesEUgov.js">
+    <link rel="stylesheet" crossorigin href="./assets/index-DO6eF144.css">
+    <link rel="stylesheet" href="./royal-theme.css">
+  </head>
+  <body class="bg-[#070707] text-white">
+    <!-- Royal Fitness Studio Vedasandur Brand Navigation Bar -->
+    <header class="royal-fittrack-banner">
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <img src="../images/royal-gym/royal-crest-logo.png" alt="Royal Fitness Studio Logo" style="height: 38px; width: 38px; object-fit: contain; filter: drop-shadow(0 0 6px rgba(212,175,55,0.6));" />
+        <div>
+          <div style="font-family: 'Cinzel', serif; font-size: 0.95rem; font-weight: 800; color: #F4C542; letter-spacing: 0.05em; line-height: 1.1;">
+            ROYAL FITTRACK AI
+          </div>
+          <div style="font-size: 0.68rem; color: #D4AF37; letter-spacing: 0.08em; text-transform: uppercase;">
+            Royal Fitness Studio • Vedasandur (ESTD 2012)
+          </div>
+        </div>
+      </div>
+      <div style="display: flex; align-items: center; gap: 0.75rem;">
+        <a href="../" title="Return to Royal Fitness Studio Main Website">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+          Back to Gym Website
+        </a>
+      </div>
+    </header>
+
+    <div id="root"></div>
+    <script>
+      document.addEventListener('click', function (e) {
+        var btn = e.target && e.target.closest ? e.target.closest('button, a') : null;
+        if (btn && btn.textContent && btn.textContent.indexOf('3D Body Model') !== -1) {
+          if (window.parent && window.parent !== window) {
+            e.preventDefault();
+            e.stopPropagation();
+            window.parent.postMessage({ type: 'OPEN_3D_BODY_MAP' }, '*');
+          }
+        }
+      }, true);
+    </script>
+  </body>
+</html>

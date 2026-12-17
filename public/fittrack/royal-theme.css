@@ -1,0 +1,267 @@
+/* ROYAL FITNESS STUDIO LUXURY GOLD OVERRIDES FOR FITTRACK AI */
+@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
+
+:root, :host, html.dark {
+  --color-green-300: #F6D66B !important;
+  --color-green-400: #F4C542 !important;
+  --color-green-500: #D4AF37 !important;
+  --color-green-600: #B8860B !important;
+  --color-green-700: #996515 !important;
+
+  --color-blue-300: #FFE28A !important;
+  --color-blue-400: #FFD043 !important;
+  --color-blue-500: #D4AF37 !important;
+  --color-blue-600: #B8860B !important;
+  --color-blue-700: #996515 !important;
+
+  --color-zinc-950: #070707 !important;
+  --color-zinc-900: #111111 !important;
+  --color-zinc-800: #181818 !important;
+  --color-zinc-700: #262626 !important;
+  --color-zinc-600: #404040 !important;
+
+  --font-sans: 'Montserrat', 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif !important;
+}
+
+html.dark body {
+  background-color: #070707 !important;
+  color: #F5F5F5 !important;
+  font-family: 'Montserrat', 'Inter', sans-serif !important;
+}
+
+body {
+  font-family: 'Montserrat', 'Inter', sans-serif !important;
+}
+
+h1, h2, h3, .font-extrabold {
+  font-family: 'Cinzel', serif, sans-serif !important;
+  letter-spacing: 0.03em !important;
+}
+
+/* Luxury Gold Buttons */
+.btn-primary {
+  background-image: linear-gradient(135deg, #F4C542 0%, #D4AF37 50%, #AA7C11 100%) !important;
+  color: #070707 !important;
+  font-weight: 700 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.35) !important;
+  border: 1px solid rgba(255, 215, 0, 0.4) !important;
+}
+
+.btn-primary:hover {
+  filter: brightness(115%) !important;
+  box-shadow: 0 6px 25px rgba(244, 197, 66, 0.5) !important;
+}
+
+/* Glass Luxury Cards with Top Gold Rim & Depth (Dark Mode) */
+html.dark .card {
+  background: linear-gradient(145deg, rgba(24, 22, 18, 0.92) 0%, rgba(12, 12, 12, 0.96) 100%) !important;
+  backdrop-filter: blur(14px) !important;
+  border: 1px solid rgba(212, 175, 55, 0.24) !important;
+  box-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(244, 197, 66, 0.12) !important;
+  border-radius: 1.1rem !important;
+}
+
+html.dark .card:hover {
+  border-color: rgba(244, 197, 66, 0.55) !important;
+}
+
+/* Ambient Gold Glow at Top of Main Workspace (Dark Mode) */
+html.dark main {
+  background: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(212, 175, 55, 0.08) 0%, transparent 70%) !important;
+}
+
+/* Eye-Catching Stat Numbers */
+.text-2xl.font-bold,
+.text-3xl.font-bold,
+.text-2xl.font-extrabold,
+.text-3xl.font-extrabold {
+  text-shadow: 0 2px 14px rgba(212, 175, 55, 0.18);
+}
+
+/* Sleek Mobile Bottom Navigation */
+html.dark nav.fixed.bottom-0 {
+  background: rgba(10, 10, 10, 0.92) !important;
+  backdrop-filter: blur(16px) !important;
+  border-top: 1px solid rgba(212, 175, 55, 0.3) !important;
+  box-shadow: 0 -8px 30px rgba(0, 0, 0, 0.8) !important;
+}
+
+/* Active Chips & Highlights */
+.chip-on {
+  border-color: #D4AF37 !important;
+  background-color: rgba(212, 175, 55, 0.15) !important;
+  color: #F4C542 !important;
+}
+
+/* Inputs */
+html.dark .input {
+  background-color: #0e0e0e !important;
+  border-color: #2a2a2a !important;
+  color: #ffffff !important;
+}
+
+.input:focus {
+  border-color: #D4AF37 !important;
+  box-shadow: 0 0 0 2px rgba(212, 175, 55, 0.25) !important;
+}
+
+/* Range Sliders & Checkboxes in Gold */
+input[type="range"],
+input[type="checkbox"] {
+  accent-color: #F4C542 !important;
+}
+
+/* Custom Royal Topbar in FitTrack */
+.royal-fittrack-banner {
+  background: linear-gradient(90deg, #070707 0%, #161208 50%, #070707 100%);
+  border-bottom: 1px solid rgba(212, 175, 55, 0.3);
+  padding: 0.6rem 1.25rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: sticky;
+  top: 0;
+  z-index: 9999;
+}
+
+.royal-fittrack-banner a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: 'Cinzel', serif;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: #F4C542;
+  text-decoration: none;
+  border: 1px solid rgba(212, 175, 55, 0.4);
+  padding: 0.35rem 0.85rem;
+  border-radius: 9999px;
+  background: rgba(212, 175, 55, 0.1);
+  transition: all 0.2s ease;
+}
+
+.royal-fittrack-banner a:hover {
+  background: rgba(212, 175, 55, 0.25);
+  box-shadow: 0 0 12px rgba(212, 175, 55, 0.4);
+}
+
+/* Hide inner FitTrack AI sidebar & mobile header brand logo blocks so only Royal Fitness Studio branding shows */
+aside > div:first-child,
+#root header > div:first-child {
+  display: none !important;
+}
+
+/* Hide developer-only "CLOUD ACCOUNT (SUPABASE) Not configured" card in Profile */
+main .space-y-4 > .card:last-child:has(code),
+main .space-y-5 > .card:last-child:has(code) {
+  display: none !important;
+}
+
+/* Sleek Dark & Gold Scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #0a0a0a;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(212, 175, 55, 0.35);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(244, 197, 66, 0.65);
+}
+
+/* ============================================================================
+   PROFESSIONAL EYE-CATCHING ANIMATIONS FOR ALL AI STUDIO SECTIONS
+   ============================================================================ */
+@keyframes royalFadeSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes royalGoldPulse {
+  0%, 100% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.25);
+  }
+  50% {
+    box-shadow: 0 0 22px 2px rgba(244, 197, 66, 0.35);
+  }
+}
+
+/* Animate every section & main view entrance */
+main > div,
+section {
+  animation: royalFadeSlideUp 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Staggered card entrance & luxury hover lift */
+.card {
+  animation: royalFadeSlideUp 0.5s cubic-bezier(0.22, 1, 0.36, 1) both;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 0.28s ease,
+              box-shadow 0.28s ease !important;
+}
+
+.card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px -8px rgba(0, 0, 0, 0.8), 0 0 18px rgba(212, 175, 55, 0.16) !important;
+}
+
+/* Headings subtle reveal */
+h1, h2 {
+  animation: royalFadeSlideUp 0.4s ease-out both;
+}
+
+/* Interactive sidebar & nav buttons */
+aside button,
+aside a,
+nav button {
+  transition: transform 0.2s ease, background-color 0.2s ease, color 0.2s ease, border-color 0.2s ease !important;
+}
+
+aside button:hover,
+aside a:hover {
+  transform: translateX(4px);
+}
+
+/* Primary gold CTA pulse & lift */
+.btn-primary {
+  transition: transform 0.22s ease, filter 0.22s ease, box-shadow 0.22s ease !important;
+  animation: royalGoldPulse 3s infinite ease-in-out;
+}
+
+.btn-primary:hover {
+  transform: translateY(-2px) scale(1.01);
+}
+
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+/* Smooth chip & input transitions */
+.chip-on, .chip-off, .btn-ghost {
+  transition: transform 0.18s ease, border-color 0.2s ease, background-color 0.2s ease !important;
+}
+
+.chip-off:hover, .btn-ghost:hover {
+  transform: translateY(-1px);
+  border-color: rgba(212, 175, 55, 0.45) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
