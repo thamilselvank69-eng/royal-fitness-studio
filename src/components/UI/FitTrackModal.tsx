@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X, ExternalLink, HelpCircle, Calculator, Target, Box, MessageSquareHeart, ChevronDown, ChevronUp, Sparkles, Lock, Phone, Mail, User, Bot, Home, Dumbbell, Utensils, Calendar, CheckSquare, TrendingUp, Accessibility } from 'lucide-react';
 import { BUSINESS_CONFIG } from '../../data/business';
+import { validateRealEmail } from '../../lib/auth';
 import { RoyalAICoachDrawer } from './RoyalAICoachDrawer';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
 
@@ -81,10 +82,20 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
     e.preventDefault();
     setLoginError('');
     const contact = loginContact.trim();
-    const isEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact);
     const isPhone = /^[0-9+\-\s]{8,15}$/.test(contact);
-    if (!loginName.trim() || (!isEmail && !isPhone)) {
-      setLoginError('Please enter your name and a valid Email or Phone Number.');
+    const isEmail = contact.includes('@');
+    if (!loginName.trim() || loginName.trim().length < 2) {
+      setLoginError('Please enter your real full name (at least 2 characters).');
+      return;
+    }
+    if (isEmail) {
+      const emailErr = validateRealEmail(contact);
+      if (emailErr) {
+        setLoginError(emailErr);
+        return;
+      }
+    } else if (!isPhone) {
+      setLoginError('Please enter a valid Email or Phone Number.');
       return;
     }
     localStorage.setItem('royal_member_name', loginName.trim());
@@ -337,9 +348,15 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                     {/* Left Sidebar shown on 3D Body Model view */}
                     {activeTab === '3d-body' && (
                       <aside
-                        className="hidden md:flex flex-col w-56 shrink-0 border-r border-[#D4AF37]/20 bg-[#0a0a0a] p-3 gap-1 overflow-y-auto"
+                        className="hidden md:flex flex-col w-60 shrink-0 border-r border-[#D4AF37]/25 bg-gradient-to-b from-[#12100b] via-[#0a0a0a] to-[#070707] p-3.5 gap-1.5 overflow-y-auto shadow-[inset_-1px_0_0_rgba(212,175,55,0.1)]"
                         style={{ fontFamily: "'Plus Jakarta Sans', 'Inter', system-ui, sans-serif" }}
                       >
+                        <div className="px-2.5 py-2 mb-1 rounded-xl bg-gradient-to-r from-[#D4AF37]/15 to-transparent border border-[#D4AF37]/25 flex items-center justify-between">
+                          <span className="text-[10px] font-black uppercase tracking-[0.2em] text-[#F4C542]">
+                            FitTrack AI
+                          </span>
+                          <span className="w-1.5 h-1.5 rounded-full bg-[#22c55e] animate-pulse" />
+                        </div>
                         {[
                           { label: 'Home', icon: Home },
                           { label: 'BMI Calculator', icon: Calculator },
@@ -366,9 +383,9 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                                 }
                                 setActiveTab('studio');
                               }}
-                              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13.5px] font-normal tracking-normal transition text-left ${
+                              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold tracking-wide transition-all text-left ${
                                 isActive
-                                  ? 'bg-[#D4AF37]/15 text-[#F4C542] border border-[#D4AF37]/40'
+                                  ? 'bg-gradient-to-r from-[#D4AF37]/25 via-[#D4AF37]/10 to-transparent text-[#F4C542] border border-[#D4AF37]/50 shadow-[0_0_18px_rgba(212,175,55,0.15)]'
                                   : 'text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent'
                               }`}
                             >
@@ -383,10 +400,13 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                     {/* Right: Active Session Content */}
                     <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
                       {activeTab === 'studio' && (
-                        <div className="md:hidden flex items-center justify-between gap-2 px-3 py-2 border-b border-white/10 bg-[#111]">
-                          <span className="text-[11px] font-semibold text-zinc-400 uppercase tracking-wider truncate">
-                            FitTrack Studio
-                          </span>
+                        <div className="md:hidden flex items-center justify-between gap-2 px-3.5 py-2.5 border-b border-[#D4AF37]/20 bg-gradient-to-r from-[#14110a] via-[#0e0e0e] to-[#14110a]">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="w-2 h-2 rounded-full bg-[#F4C542] animate-pulse shrink-0" />
+                            <span className="text-[11px] font-black text-[#F4C542] uppercase tracking-[0.15em] truncate">
+                              FitTrack AI Studio
+                            </span>
+                          </div>
                           <div className="flex items-center gap-1.5 shrink-0">
                             <button
                               type="button"
@@ -394,7 +414,7 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                                 setActiveNav('3D Body Model');
                                 setActiveTab('3d-body');
                               }}
-                              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#D4AF37]/15 border border-[#D4AF37]/40 text-[11px] font-bold text-[#F4C542]"
+                              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-gradient-to-r from-[#D4AF37] to-[#F4C542] text-black text-[11px] font-black uppercase tracking-wider shadow-[0_0_15px_rgba(212,175,55,0.3)] hover:brightness-110 transition-all"
                             >
                               <Accessibility className="w-3.5 h-3.5" />
                               <span>3D Body &amp; Videos</span>

@@ -25,8 +25,20 @@ interface EmailRequest {
   variables?: Record<string, string>;
 }
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 function renderTemplate(template: EmailTemplate, vars: Record<string, string> = {}) {
-  const name = vars.name || 'Member';
+  const name = escapeHtml(vars.name || 'Member');
+  const status = escapeHtml(vars.status || 'Active');
+  const planName = escapeHtml(vars.planName || 'Royal Plan');
+  const planTitle = escapeHtml(vars.planTitle || 'Custom Plan');
   switch (template) {
     case 'welcome':
       return {
@@ -40,13 +52,13 @@ function renderTemplate(template: EmailTemplate, vars: Record<string, string> = 
       };
     case 'membership_notification':
       return {
-        subject: `Royal Gym Membership Update: ${vars.status || 'Active'}`,
-        html: `<p>Hi ${name}, your membership (${vars.planName || 'Royal Plan'}) status is now <strong>${vars.status || 'Active'}</strong>.</p>`,
+        subject: `Royal Gym Membership Update: ${status}`,
+        html: `<p>Hi ${name}, your membership (${planName}) status is now <strong>${status}</strong>.</p>`,
       };
     case 'workout_plan_published':
       return {
         subject: 'Royal Gym — New Workout Plan Published',
-        html: `<p>Hi ${name}, your trainer has published a new workout plan: <strong>${vars.planTitle || 'Custom Plan'}</strong>. Log in to view your schedule.</p>`,
+        html: `<p>Hi ${name}, your trainer has published a new workout plan: <strong>${planTitle}</strong>. Log in to view your schedule.</p>`,
       };
     case 'diet_plan_updated':
       return {
@@ -82,6 +94,38 @@ serve(async (req) => {
     }
 
     const supabaseAdmin = createClient(supabaseUrl, serviceRoleKey);
+
+    // Authenticate caller JWT
+    const authHeader = req.headers.get('Authorization');
+    if (!authHeader?.startsWith('Bearer ')) {
+      return new Response(JSON.stringify({ error: 'Authentication required.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+    const token = authHeader.replace(/^Bearer\s+/i, '');
+    const { data: callerData, error: callerErr } = await supabaseAdmin.auth.getUser(token);
+    if (callerErr || !callerData?.user) {
+      return new Response(JSON.stringify({ error: 'Invalid or expired session.' }), {
+        status: 401,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
+
+    // Authorize caller: non-owners/non-trainers may only send self welcome/password_changed emails
+    const { data: roleRow } = await supabaseAdmin
+      .from('user_roles')
+      .select('role')
+      .eq('user_id', callerData.user.id)
+      .maybeSingle();
+    const isPrivileged = roleRow?.role === 'owner' || roleRow?.role === 'trainer';
+    const isSelfTemplate = body.template === 'welcome' || body.template === 'password_changed';
+    if (!isPrivileged && (!isSelfTemplate || body.to.toLowerCase() !== (callerData.user.email || '').toLowerCase())) {
+      return new Response(JSON.stringify({ error: 'Forbidden: insufficient permissions.' }), {
+        status: 403,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+    }
 
     // Duplicate prevention via idempotency_key
     if (body.idempotencyKey) {

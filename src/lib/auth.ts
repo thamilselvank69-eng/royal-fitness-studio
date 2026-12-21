@@ -23,18 +23,43 @@ export interface AuthResult<T = void> {
  * Legacy 'admin' is treated as 'owner'.
  */
 const BLOCKED_EMAIL_DOMAINS = new Set([
-  'example.com', 'test.com', 'fake.com', 'mailinator.com', 'tempmail.com',
-  '10minutemail.com', 'guerrillamail.com', 'yopmail.com', 'trashmail.com',
-  'throwawaymail.com', 'sharklasers.com', 'getnada.com', 'dispostable.com',
+  'example.com', 'example.org', 'example.net', 'test.com', 'fake.com', 'fakemail.com',
+  'mailinator.com', 'tempmail.com', 'temp-mail.org', '10minutemail.com', 'guerrillamail.com',
+  'yopmail.com', 'trashmail.com', 'throwawaymail.com', 'sharklasers.com', 'getnada.com',
+  'dispostable.com', 'maildrop.cc', 'mohmal.com', 'emailondeck.com', 'tempail.com',
+  'nada.ltd', 'burnermail.io', 'inboxkitten.com', 'mintemail.com', 'mytemp.email',
 ]);
+
+const COMMON_DOMAIN_TYPOS: Record<string, string> = {
+  'gamil.com': 'gmail.com',
+  'gmial.com': 'gmail.com',
+  'gmaill.com': 'gmail.com',
+  'gmai.com': 'gmail.com',
+  'gmail.co': 'gmail.com',
+  'gmail.con': 'gmail.com',
+  'yaho.com': 'yahoo.com',
+  'yahooo.com': 'yahoo.com',
+  'outlok.com': 'outlook.com',
+  'hotmial.com': 'hotmail.com',
+};
 
 export function validateRealEmail(email: string): string | null {
   const trimmed = email.trim().toLowerCase();
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-  if (!emailRegex.test(trimmed)) return 'Please enter a valid email address.';
-  const domain = trimmed.split('@')[1];
+  if (!trimmed) return 'Please enter your email address.';
+  // Strict RFC-safe check: no leading/trailing dots, no consecutive dots, valid TLD
+  const emailRegex = /^[a-z0-9](?:[a-z0-9._%+-]*[a-z0-9])?@[a-z0-9-]+(?:\.[a-z0-9-]+)*\.[a-z]{2,}$/;
+  if (!emailRegex.test(trimmed) || trimmed.includes('..') || trimmed.includes('.@') || trimmed.includes('@.')) {
+    return 'Please enter a valid, real email address (no trailing dots or invalid characters).';
+  }
+  const [localPart, domain] = trimmed.split('@');
+  if (!localPart || localPart.length < 3) {
+    return 'Please enter a valid, real email address.';
+  }
   if (!domain || BLOCKED_EMAIL_DOMAINS.has(domain)) {
     return 'Disposable or fake email addresses are not allowed. Please use a real email.';
+  }
+  if (COMMON_DOMAIN_TYPOS[domain]) {
+    return `Invalid email domain "${domain}". Did you mean "${COMMON_DOMAIN_TYPOS[domain]}"?`;
   }
   return null;
 }
@@ -61,14 +86,16 @@ export async function signUpMember(params: {
   }
 
   const fullName = params.fullName.trim();
+  const emailError = validateRealEmail(params.email);
+  if (emailError) {
+    return { ok: false, error: emailError };
+  }
+
   const email = params.email.trim().toLowerCase();
   const phone = params.phone?.trim() || '';
 
   if (fullName.length < 2) {
     return { ok: false, error: 'Please enter your full name (at least 2 characters).' };
-  }
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    return { ok: false, error: 'Please enter a valid email address.' };
   }
   if (params.password.length < 8) {
     return { ok: false, error: 'Password must be at least 8 characters long.' };
@@ -87,8 +114,12 @@ export async function signUpMember(params: {
   });
 
   if (error) {
-    if (error.message.toLowerCase().includes('already registered')) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes('already registered')) {
       return { ok: false, error: 'An account with this email already exists. Please sign in instead.' };
+    }
+    if (msg.includes('rate limit') || msg.includes('too many requests')) {
+      return { ok: false, error: 'Too many requests. Please wait a minute before trying again.' };
     }
     return { ok: false, error: error.message };
   }
@@ -114,6 +145,11 @@ export async function signInMember(params: {
 }): Promise<AuthResult<AuthUserContext>> {
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, error: 'Supabase is not configured.' };
+  }
+
+  const emailError = validateRealEmail(params.email);
+  if (emailError) {
+    return { ok: false, error: emailError };
   }
 
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -155,15 +191,21 @@ export async function sendPasswordReset(email: string): Promise<AuthResult> {
   if (!isSupabaseConfigured || !supabase) {
     return { ok: false, error: 'Supabase is not configured.' };
   }
-  const cleanEmail = email.trim().toLowerCase();
-  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
-    return { ok: false, error: 'Please enter a valid email address.' };
+  const emailError = validateRealEmail(email);
+  if (emailError) {
+    return { ok: false, error: emailError };
   }
+  const cleanEmail = email.trim().toLowerCase();
 
   const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
     redirectTo: `${window.location.origin}/?reset=true`,
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    if (error.message.toLowerCase().includes('rate limit') || error.message.toLowerCase().includes('too many')) {
+      return { ok: false, error: 'Too many reset requests. Please wait a minute before trying again.' };
+    }
+    return { ok: false, error: error.message };
+  }
   return { ok: true };
 }
 
@@ -186,10 +228,23 @@ export async function signInWithGoogle(): Promise<AuthResult> {
   const { error } = await supabase.auth.signInWithOAuth({
     provider: 'google',
     options: {
-      redirectTo: window.location.origin,
+      redirectTo: `${window.location.origin}/`,
+      queryParams: {
+        access_type: 'offline',
+        prompt: 'select_account',
+      },
     },
   });
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    const msg = error.message.toLowerCase();
+    if (msg.includes('provider is not enabled') || msg.includes('unsupported provider')) {
+      return {
+        ok: false,
+        error: 'Google Sign-In is not yet enabled in Supabase Dashboard (Authentication → Providers → Google).',
+      };
+    }
+    return { ok: false, error: error.message };
+  }
   return { ok: true };
 }
 
