@@ -1,0 +1,24 @@
+name: Supabase Free-Tier Keep-Alive
+
+on:
+  schedule:
+    # Runs every 3 days at 06:00 UTC to prevent Supabase Free Plan 7-day auto-pause
+    - cron: '0 6 */3 * *'
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping Supabase Auth Health Endpoint
+        env:
+          SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+        run: |
+          if [ -z "$SUPABASE_URL" ] || [ -z "$SUPABASE_ANON_KEY" ]; then
+            echo "Set VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in GitHub repository secrets."
+            exit 0
+          fi
+          curl -fsS -o /dev/null -w "Supabase health HTTP %{http_code}\n" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            "$SUPABASE_URL/auth/v1/health"

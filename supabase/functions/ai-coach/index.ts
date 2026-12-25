@@ -8,6 +8,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.45.0';
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'X-Content-Type-Options': 'nosniff',
 };
 
 serve(async (req) => {
@@ -54,15 +55,22 @@ serve(async (req) => {
     }
 
     const { prompt, context } = await req.json();
-    if (!prompt) {
+    if (!prompt || typeof prompt !== 'string' || prompt.trim().length === 0) {
       return new Response(
         JSON.stringify({ error: 'Missing prompt' }),
         { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
       );
     }
+    if (prompt.length > 1000) {
+      return new Response(
+        JSON.stringify({ error: 'Prompt too long (maximum 1,000 characters).' }),
+        { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+      );
+    }
+    const serializedContext = JSON.stringify(context || {}).slice(0, 4000);
 
     const systemInstruction =
-      'You are the Royal Fitness Studio AI Coach (Vedasandur, Tamil Nadu). Give practical, safe, science-based fitness, workout, and Indian nutrition guidance. Do not make medical diagnoses.';
+      'You are the Royal Fitness Studio AI Coach (Vedasandur, Tamil Nadu). Ground every answer in the provided verified reference facts (IFCT 2017 / NIN Indian food composition, ISSN sports nutrition position stands, ACSM/NSCA exercise guidelines, Mifflin-St Jeor equations) and the member\'s live FitTrack profile context. Be concise, practical, encouraging, and never make medical diagnoses; advise consulting a doctor for sharp pain or medical conditions.';
 
     const response = await fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
@@ -75,7 +83,7 @@ serve(async (req) => {
               role: 'user',
               parts: [
                 {
-                  text: `${systemInstruction}\n\nMember Context: ${JSON.stringify(context || {})}\n\nQuestion: ${prompt}`,
+                  text: `${systemInstruction}\n\nMember Context: ${serializedContext}\n\nQuestion: ${prompt.trim()}`,
                 },
               ],
             },

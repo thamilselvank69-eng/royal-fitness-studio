@@ -144,11 +144,11 @@ export const AmbientGoldBackground = () => {
       {/* 1. High Visibility Canvas Particle & Web Matrix */}
       <canvas ref={canvasRef} className="absolute inset-0 w-full h-full opacity-90" />
 
-      {/* 2. Intense Golden Radial Aurora Waves Drifting Across the Viewport */}
-      <div className="absolute -top-[10%] left-[10%] w-[650px] h-[650px] rounded-full bg-gradient-to-tr from-[#D4AF37]/25 via-[#F4C542]/15 to-transparent blur-[110px] animate-pulse-slow pointer-events-none" />
-      <div className="absolute top-[35%] -right-[10%] w-[700px] h-[700px] rounded-full bg-gradient-to-bl from-[#FFB000]/22 via-[#D4AF37]/12 to-transparent blur-[130px] animate-pulse-slow pointer-events-none" style={{ animationDelay: '2s' }} />
-      <div className="absolute top-[70%] left-[5%] w-[680px] h-[680px] rounded-full bg-gradient-to-tr from-[#F4C542]/20 via-[#FFD700]/12 to-transparent blur-[120px] animate-pulse-slow pointer-events-none" style={{ animationDelay: '4s' }} />
-      <div className="absolute bottom-[2%] right-[15%] w-[550px] h-[550px] rounded-full bg-gradient-to-t from-[#D4AF37]/25 via-[#F4C542]/15 to-transparent blur-[100px] animate-pulse-slow pointer-events-none" style={{ animationDelay: '6s' }} />
+      {/* 2. Intense Golden Radial Aurora Waves (desktop only for 60fps mobile scrolling) */}
+      <div className="hidden md:block absolute -top-[10%] left-[10%] w-[650px] h-[650px] rounded-full bg-gradient-to-tr from-[#D4AF37]/25 via-[#F4C542]/15 to-transparent blur-[110px] animate-pulse-slow pointer-events-none" />
+      <div className="hidden md:block absolute top-[35%] -right-[10%] w-[700px] h-[700px] rounded-full bg-gradient-to-bl from-[#FFB000]/22 via-[#D4AF37]/12 to-transparent blur-[130px] animate-pulse-slow pointer-events-none" style={{ animationDelay: '2s' }} />
+      <div className="hidden md:block absolute top-[70%] left-[5%] w-[680px] h-[680px] rounded-full bg-gradient-to-tr from-[#F4C542]/20 via-[#FFD700]/12 to-transparent blur-[120px] animate-pulse-slow pointer-events-none" style={{ animationDelay: '4s' }} />
+      <div className="hidden md:block absolute bottom-[2%] right-[15%] w-[550px] h-[550px] rounded-full bg-gradient-to-t from-[#D4AF37]/25 via-[#F4C542]/15 to-transparent blur-[100px] animate-pulse-slow pointer-events-none" style={{ animationDelay: '6s' }} />
 
       {/* 3. High-Contrast Golden Geometric Laser Grid */}
       <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(244,197,66,0.06)_1px,transparent_1px),linear-gradient(to_bottom,rgba(244,197,66,0.06)_1px,transparent_1px)] bg-[size:4rem_4rem] pointer-events-none" />

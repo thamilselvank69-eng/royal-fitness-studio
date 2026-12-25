@@ -14,17 +14,22 @@ import { WhatsAppFloatingButton } from './components/WhatsAppButton/WhatsAppFloa
 import { AmbientGoldBackground } from './components/UI/AmbientGoldBackground';
 const FitTrackModal = lazy(() => import('./components/UI/FitTrackModal').then(m => ({ default: m.FitTrackModal })));
 const ExerciseLibraryModal = lazy(() => import('./components/UI/ExerciseLibraryModal').then(m => ({ default: m.ExerciseLibraryModal })));
-const AdminDashboardModal = lazy(() => import('./components/Platform/AdminDashboardModal').then(m => ({ default: m.AdminDashboardModal })));
-const MemberPortalModal = lazy(() => import('./components/Platform/MemberPortalModal').then(m => ({ default: m.MemberPortalModal })));
 const LegalPrivacyModal = lazy(() => import('./components/Platform/LegalPrivacyModal').then(m => ({ default: m.LegalPrivacyModal })));
 
 export function App() {
   const [activeSection, setActiveSection] = useState('home');
   const [isFitTrackOpen, setIsFitTrackOpen] = useState(false);
   const [isExercisesOpen, setIsExercisesOpen] = useState(false);
-  const [isAdminOpen, setIsAdminOpen] = useState(false);
-  const [isMemberOpen, setIsMemberOpen] = useState(false);
   const [isLegalOpen, setIsLegalOpen] = useState(false);
+
+  // Preload FitTrackModal & ExerciseLibraryModal in background so clicking opens instantly
+  useEffect(() => {
+    const timer = window.setTimeout(() => {
+      void import('./components/UI/FitTrackModal');
+      void import('./components/UI/ExerciseLibraryModal');
+    }, 1200);
+    return () => window.clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -69,8 +74,6 @@ export function App() {
         activeSection={activeSection}
         onOpenFitTrack={() => setIsFitTrackOpen(true)}
         onOpenExercises={() => setIsExercisesOpen(true)}
-        onOpenMemberPortal={() => setIsMemberOpen(true)}
-        onOpenAdmin={() => setIsAdminOpen(true)}
       />
 
       {/* Main Luxury Website Flow */}
@@ -105,8 +108,6 @@ export function App() {
 
       {/* Luxury Full-Width Footer */}
       <Footer
-        onOpenAdmin={() => setIsAdminOpen(true)}
-        onOpenMemberPortal={() => setIsMemberOpen(true)}
         onOpenLegal={() => setIsLegalOpen(true)}
       />
 
@@ -126,20 +127,6 @@ export function App() {
           <ExerciseLibraryModal
             isOpen={isExercisesOpen}
             onClose={() => setIsExercisesOpen(false)}
-          />
-        )}
-
-        {isAdminOpen && (
-          <AdminDashboardModal
-            isOpen={isAdminOpen}
-            onClose={() => setIsAdminOpen(false)}
-          />
-        )}
-
-        {isMemberOpen && (
-          <MemberPortalModal
-            isOpen={isMemberOpen}
-            onClose={() => setIsMemberOpen(false)}
           />
         )}
 

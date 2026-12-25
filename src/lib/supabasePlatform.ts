@@ -22,6 +22,7 @@ export interface FitnessProfileRow {
   fats_target_g: number | null;
   calculation_version: string;
   requires_professional_review: boolean;
+  fittrack_state?: Record<string, unknown> | null;
 }
 
 export interface WorkoutLogRow {

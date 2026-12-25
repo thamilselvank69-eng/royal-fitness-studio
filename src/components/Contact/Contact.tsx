@@ -1,35 +1,8 @@
-import React, { useState } from 'react';
-import { MapPin, Phone, Clock, MessageSquare, Navigation, ArrowUpRight, Send, CheckCircle2 } from 'lucide-react';
+import React from 'react';
+import { MapPin, Phone, Clock, MessageSquare, Navigation, ArrowUpRight } from 'lucide-react';
 import { BUSINESS_CONFIG, createWhatsAppUrl, WHATSAPP_INTENTS } from '../../data/business';
-import { createLead } from '../../lib/platformStore';
 
 export const Contact: React.FC = () => {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
-  const [goal, setGoal] = useState('Weight Loss & Toning');
-  const [consent, setConsent] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [submitted, setSubmitted] = useState(false);
-
-  const handleEnquirySubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!name.trim() || !phone.trim()) return;
-    setSubmitting(true);
-    try {
-      await createLead({
-        name: name.trim(),
-        phone: phone.trim(),
-        goal,
-        source: 'Website',
-        marketing_consent: consent,
-      });
-      setSubmitted(true);
-      setName('');
-      setPhone('');
-    } finally {
-      setSubmitting(false);
-    }
-  };
   return (
     <section id="contact" className="py-12 md:py-14 bg-[#0A0A0A]/80 backdrop-blur-sm relative border-t border-[#D4AF37]/20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -196,85 +169,6 @@ export const Contact: React.FC = () => {
             </div>
           </div>
 
-        </div>
-
-        {/* Direct Website Enquiry Form (Synced to Supabase CRM) */}
-        <div className="mt-10 bg-[#141414] border border-[#D4AF37]/30 rounded-3xl p-6 sm:p-8 shadow-2xl">
-          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 mb-6">
-            <div>
-              <span className="text-[10px] font-black uppercase tracking-[0.25em] text-[#F4C542]">
-                INSTANT CALLBACK &amp; FREE TRIAL
-              </span>
-              <h3 className="text-xl sm:text-2xl font-black text-white uppercase font-heading mt-1">
-                BOOK YOUR FREE TRIAL OR ENQUIRY
-              </h3>
-            </div>
-            {submitted && (
-              <div className="inline-flex items-center space-x-2 px-4 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/40 text-emerald-300 text-xs font-bold">
-                <CheckCircle2 className="w-4 h-4" />
-                <span>Enquiry saved! Our team will contact you shortly.</span>
-              </div>
-            )}
-          </div>
-
-          <form onSubmit={handleEnquirySubmit} className="grid grid-cols-1 md:grid-cols-4 gap-4 items-end">
-            <div>
-              <label className="block text-[11px] font-bold text-[#B8B8B8] uppercase mb-1.5">Your Name</label>
-              <input
-                type="text"
-                required
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Enter your name"
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0B0B] border border-white/10 focus:border-[#D4AF37] text-sm text-white outline-none"
-              />
-            </div>
-            <div>
-              <label className="block text-[11px] font-bold text-[#B8B8B8] uppercase mb-1.5">Mobile Number</label>
-              <input
-                type="tel"
-                required
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                placeholder="e.g., 9876543210"
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0B0B] border border-white/10 focus:border-[#D4AF37] text-sm text-white outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="contact-fitness-goal" className="block text-[11px] font-bold text-[#B8B8B8] uppercase mb-1.5">Fitness Goal</label>
-              <select
-                id="contact-fitness-goal"
-                aria-label="Fitness Goal"
-                value={goal}
-                onChange={(e) => setGoal(e.target.value)}
-                className="w-full px-4 py-3 rounded-xl bg-[#0B0B0B] border border-white/10 focus:border-[#D4AF37] text-sm text-white outline-none"
-              >
-                <option value="Weight Loss & Toning">Weight Loss &amp; Toning</option>
-                <option value="Muscle Gain & Bodybuilding">Muscle Gain &amp; Bodybuilding</option>
-                <option value="Women's Safe Batch (10AM-4PM)">Women&apos;s Safe Batch (10AM-4PM)</option>
-                <option value="1+1 Year Free Membership">1+1 Year Free Membership</option>
-                <option value="General Fitness & Cardio">General Fitness &amp; Cardio</option>
-              </select>
-            </div>
-            <button
-              type="submit"
-              disabled={submitting}
-              className="w-full py-3.5 px-5 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#F4C542] to-[#FFB000] text-black font-black text-xs uppercase tracking-wider flex items-center justify-center space-x-2 hover:brightness-110 transition-all disabled:opacity-50"
-            >
-              <Send className="w-4 h-4" />
-              <span>{submitting ? 'SAVING...' : 'SUBMIT ENQUIRY'}</span>
-            </button>
-
-            <label className="md:col-span-4 flex items-center space-x-2 text-[11px] text-[#B8B8B8] mt-1">
-              <input
-                type="checkbox"
-                checked={consent}
-                onChange={(e) => setConsent(e.target.checked)}
-                className="accent-[#F4C542]"
-              />
-              <span>I consent to Royal Fitness Studio contacting me via phone or WhatsApp regarding my enquiry.</span>
-            </label>
-          </form>
         </div>
 
       </div>

@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { X, Send, Sparkles, Bot, User } from 'lucide-react';
-import { IFCT_FOOD_DATASET } from '../../data/fitnessDataset';
+import { X, Send, Sparkles, Bot, User, Loader2 } from 'lucide-react';
+import { IFCT_FOOD_DATASET, retrieveRelevantKnowledge } from '../../data/fitnessDataset';
 
 interface RoyalAICoachDrawerProps {
   isOpen: boolean;
@@ -10,6 +10,7 @@ interface RoyalAICoachDrawerProps {
 interface ChatMessage {
   role: 'assistant' | 'user';
   text: string;
+  source?: string;
 }
 
 function getMemberContext() {
@@ -17,68 +18,121 @@ function getMemberContext() {
     const raw = localStorage.getItem('fittrack-ai-v1');
     const parsed = raw ? JSON.parse(raw) : {};
     const profile = parsed.profile || {};
+    const weight = Number(profile.weightKg) || 70;
+    const height = Number(profile.heightCm) || 170;
+    const age = Number(profile.age) || 25;
+    const gender = profile.gender === 'female' ? 'female' : 'male';
+    const goal = typeof parsed.goal === 'string' ? parsed.goal : (parsed.goal?.type || 'maintain');
+    const targetWeight = Number(profile.targetWeightKg) || weight;
+    const activity = profile.activity || 'light';
+
+    const bmi = +(weight / Math.pow(height / 100, 2)).toFixed(1);
+    // Mifflin-St Jeor BMR
+    const bmr = Math.round(10 * weight + 6.25 * height - 5 * age + (gender === 'male' ? 5 : -161));
+    const multMap: Record<string, number> = { sedentary: 1.2, light: 1.375, moderate: 1.55, active: 1.725, very: 1.9, very_active: 1.9 };
+    const tdee = Math.round(bmr * (multMap[activity] || 1.375));
+    const calories = goal === 'lose' ? Math.max(1200, Math.round(tdee * 0.82)) : goal === 'gain' ? Math.round(tdee * 1.1) : tdee;
+    const proteinG = Math.round(weight * (goal === 'lose' ? 2.0 : 1.8));
+    const fatG = Math.round((calories * 0.25) / 9);
+    const carbsG = Math.max(50, Math.round((calories - proteinG * 4 - fatG * 9) / 4));
+    const waterL = (weight * 0.035).toFixed(1);
+
     return {
       name: localStorage.getItem('royal_member_name') || profile.name || 'Member',
-      weight: profile.weightKg || 70,
-      targetWeight: profile.targetWeightKg || 70,
-      height: profile.heightCm || 170,
-      goal: parsed.goal || 'maintain',
+      weight,
+      targetWeight,
+      height,
+      age,
+      gender,
+      goal,
+      bmi,
+      bmr,
+      tdee,
+      calories,
+      proteinG,
+      carbsG,
+      fatG,
+      waterL,
     };
   } catch {
-    return { name: 'Member', weight: 70, targetWeight: 70, height: 170, goal: 'maintain' };
+    return {
+      name: 'Member',
+      weight: 70,
+      targetWeight: 70,
+      height: 170,
+      age: 25,
+      gender: 'male',
+      goal: 'maintain',
+      bmi: 24.2,
+      bmr: 1649,
+      tdee: 2267,
+      calories: 2267,
+      proteinG: 126,
+      carbsG: 299,
+      fatG: 63,
+      waterL: '2.5',
+    };
   }
 }
 
-function generateAdvancedCoachReply(question: string): string {
+function generateLocalGroundedReply(question: string, ctx: ReturnType<typeof getMemberContext>): { text: string; source: string } {
+  const matched = retrieveRelevantKnowledge(question);
+  if (matched.length > 0) {
+    const combined = matched.map((a) => a.answer(ctx)).join('\n\n');
+    const sources = matched.map((a) => a.source).join(' • ');
+    return { text: combined, source: sources };
+  }
+
+  // Fallback: check specific food names in IFCT dataset
   const q = question.toLowerCase();
-  const ctx = getMemberContext();
-  const bmi = +(ctx.weight / Math.pow(ctx.height / 100, 2)).toFixed(1);
-  const proteinCut = Math.round(ctx.weight * 2.0);
-  const proteinBulk = Math.round(ctx.weight * 1.8);
+  const foodMatches = IFCT_FOOD_DATASET.filter((f) =>
+    f.name.toLowerCase().split(/[\s/(),]+/).some((w) => w.length >= 4 && q.includes(w))
+  ).slice(0, 4);
 
-  if (q.includes('diet') || q.includes('food') || q.includes('protein') || q.includes('meal')) {
-    const topProteins = IFCT_FOOD_DATASET.filter((f) => f.category === 'protein')
-      .map((f) => `${f.name}: ${f.per100g.protein}g P / ${f.per100g.kcal} kcal per 100g`)
-      .join('\n• ');
-    return `Hi ${ctx.name}! Based on your weight (${ctx.weight} kg, BMI ${bmi}) & IFCT/NIN Indian Food Composition data:\n• Daily Protein Target: ${ctx.goal === 'lose' ? proteinCut : proteinBulk}g/day.\n• Verified Indian Protein Sources:\n• ${topProteins}\n• Timing: Pre-workout (45–60 min) carbs + Post-workout (within 2 hrs) 30g+ protein.`;
+  if (foodMatches.length > 0) {
+    const lines = foodMatches
+      .map(
+        (f) =>
+          `• ${f.name} (per 100g): ${f.per100g.kcal} kcal | Protein ${f.per100g.protein}g | Carbs ${f.per100g.carbs}g | Fat ${f.per100g.fat}g | Fibre ${f.per100g.fibre}g`
+      )
+      .join('\n');
+    return {
+      text: `Nutrition Lookup (IFCT 2017 / NIN India):\n${lines}\n\nYour daily target: ${ctx.calories} kcal • ${ctx.proteinG}g Protein.`,
+      source: 'IFCT 2017 / NIN India',
+    };
   }
 
-  if (q.includes('workout') || q.includes('split') || q.includes('muscle') || q.includes('gain')) {
-    return `For optimal muscle & strength (${ctx.name}, ${ctx.weight} kg):\n• Split: 4-Day Upper/Lower or 3-Day Full Body.\n• Progressive Overload: Track weights weekly; once you hit the top of your rep range (e.g., 12 reps), increase weight by 2.5–5%.\n• Rest: 90–120s on compound lifts (Squat, Bench, Deadlift, Rows), 60s on isolation.\n• Tip: Use Royal Fitness Studio's Alpine biomechanics machines for controlled hypertrophy.`;
-  }
-
-  if (q.includes('fat') || q.includes('lose') || q.includes('weight loss') || q.includes('belly')) {
-    return `Science-based Fat Loss Plan for ${ctx.name}:\n• Calorie Deficit: Aim for ~15–20% below maintenance (safe rate: 0.5–0.75 kg/week).\n• Protein: Keep protein high at ~${proteinCut}g/day (2.0g/kg) to protect muscle.\n• Steps & Cardio: 8,000–10,000 daily steps + 2–3x/week 20-min incline treadmill or cycling.\n• Sleep: 7–8 hours/night to keep cortisol and cravings low.`;
-  }
-
-  if (q.includes('pcod') || q.includes('pcos') || q.includes('women')) {
-    return `Women's & PCOD/PCOS Fitness Guidance:\n• Focus on low-GI Indian carbs (ragi, oats, brown rice, millets) + 25–30g protein per meal.\n• Combine 3x/week strength training with 20–30 min brisk walking.\n• You can train comfortably during Royal Fitness Studio's dedicated Women's Safe AC Batch (10:00 AM – 4:00 PM).`;
-  }
-
-  if (q.includes('recovery') || q.includes('sore') || q.includes('massage') || q.includes('rest')) {
-    return `Recovery Protocol:\n• Muscles grow during rest, not just lifting. Take 1–2 full rest days per week.\n• Hydration: Drink ~${(ctx.weight * 0.035).toFixed(1)} L water daily.\n• Use Royal Fitness Studio's Zero-Gravity Full Body Massage & Calf Recovery Zone after heavy leg or back days.`;
-  }
-
-  return `Hi ${ctx.name}! Your current stats: ${ctx.weight} kg, ${ctx.height} cm (BMI ${bmi}).\nAsk me specifically about:\n1. "Indian high-protein diet plan"\n2. "Best workout split for muscle gain"\n3. "How to lose fat safely"\n4. "Women / PCOD fitness"\n5. "Recovery & massage"`;
+  return {
+    text: `Hi ${ctx.name}! Your live profile metrics:\n• BMI: ${ctx.bmi} | BMR: ${ctx.bmr} kcal | TDEE: ${ctx.tdee} kcal\n• Target: ${ctx.calories} kcal (${ctx.proteinG}g P / ${ctx.carbsG}g C / ${ctx.fatG}g F)\n• Water: ${ctx.waterL} L/day\n\nAsk me anything about:\n• Indian high-protein meals & food macros\n• Muscle gain splits & progressive overload\n• Safe fat loss & cardio\n• Creatine, whey & supplements\n• PCOD/PCOS & women's fitness\n• Recovery, soreness, sleep & injury prevention`,
+    source: 'Mifflin–St Jeor • ISSN • ACSM • IFCT',
+  };
 }
 
 export const RoyalAICoachDrawer: React.FC<RoyalAICoachDrawerProps> = ({ isOpen, onClose }) => {
   const [input, setInput] = useState('');
+  const [loading, setLoading] = useState(false);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
-      text: 'Welcome to Royal Advanced AI Coach! I read your profile, BMI, and goals to give instant, science-based Indian diet, workout, and recovery advice.',
+      text: 'Welcome to Royal Advanced AI Coach! Powered by verified IFCT/NIN Indian nutrition data, ISSN sports nutrition stands, ACSM/NSCA training science, and your live FitTrack profile.',
+      source: 'IFCT 2017 • ISSN • ACSM • NSCA',
     },
   ]);
 
   if (!isOpen) return null;
 
-  const sendMessage = (text: string) => {
+  const sendMessage = async (text: string) => {
     const trimmed = text.trim();
-    if (!trimmed) return;
-    const reply = generateAdvancedCoachReply(trimmed);
-    setMessages((prev) => [...prev, { role: 'user', text: trimmed }, { role: 'assistant', text: reply }]);
+    if (!trimmed || loading) return;
     setInput('');
+    setMessages((prev) => [...prev, { role: 'user', text: trimmed }]);
+    setLoading(true);
+
+    // Local-RAG-first (zero API cost on Supabase Free Plan, instant offline-ready answers)
+    const ctx = getMemberContext();
+    const localGrounded = generateLocalGroundedReply(trimmed, ctx);
+    setMessages((prev) => [...prev, { role: 'assistant', text: localGrounded.text, source: localGrounded.source }]);
+    setLoading(false);
   };
 
   return (
@@ -116,24 +170,35 @@ export const RoyalAICoachDrawer: React.FC<RoyalAICoachDrawerProps> = ({ isOpen, 
             <div
               className={`p-3 rounded-2xl text-xs leading-relaxed whitespace-pre-line max-w-[82%] ${
                 m.role === 'assistant'
-                  ? 'bg-[#151515] border border-[#D4AF37]/25 text-[#E5E5E5]'
+                  ? 'bg-[#151515] border border-[#D4AF37]/30 text-[#F4F4F5]'
                   : 'bg-[#F4C542] text-black font-semibold'
               }`}
             >
               {m.text}
+              {m.source && (
+                <div className="mt-2 pt-1.5 border-t border-white/10 text-[9px] text-[#F4C542]/80 font-semibold uppercase tracking-wider">
+                  Source: {m.source}
+                </div>
+              )}
             </div>
           </div>
         ))}
+        {loading && (
+          <div className="flex items-center space-x-2 text-xs text-[#F4C542] pl-9">
+            <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            <span>Analyzing verified sports science data...</span>
+          </div>
+        )}
       </div>
 
       <div className="p-3 border-t border-white/10 bg-[#111111] space-y-2">
         <div className="flex flex-wrap gap-1.5">
-          {['Indian protein diet', 'Muscle gain split', 'Fat loss plan', 'PCOD fitness'].map((chip) => (
+          {['My calories & macros', 'Indian protein diet', 'Muscle gain split', 'Fat loss plan', 'Creatine & whey', 'PCOD fitness', 'Recovery & sleep'].map((chip) => (
             <button
               key={chip}
               type="button"
-              onClick={() => sendMessage(chip)}
-              className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#D4AF37]/20 border border-white/10 hover:border-[#D4AF37]/40 text-[10px] text-[#D0D0D0] hover:text-[#F4C542]"
+              onClick={() => void sendMessage(chip)}
+              className="px-2.5 py-1 rounded-full bg-white/5 hover:bg-[#D4AF37]/20 border border-[#D4AF37]/25 hover:border-[#D4AF37]/50 text-[10px] text-zinc-100 hover:text-[#F4C542]"
             >
               {chip}
             </button>
@@ -142,7 +207,7 @@ export const RoyalAICoachDrawer: React.FC<RoyalAICoachDrawerProps> = ({ isOpen, 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            sendMessage(input);
+            void sendMessage(input);
           }}
           className="flex gap-2"
         >
@@ -150,12 +215,13 @@ export const RoyalAICoachDrawer: React.FC<RoyalAICoachDrawerProps> = ({ isOpen, 
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask about diet, workout, fat loss..."
-            className="flex-1 px-3 py-2.5 rounded-xl bg-[#070707] border border-white/10 focus:border-[#D4AF37] text-xs text-white outline-none"
+            placeholder="Ask about diet, foods, workouts, supplements..."
+            className="flex-1 px-3 py-2.5 rounded-xl bg-[#070707] border border-[#D4AF37]/30 focus:border-[#F4C542] text-xs text-white outline-none"
           />
           <button
             type="submit"
-            className="px-3.5 py-2.5 rounded-xl bg-[#F4C542] text-black font-bold"
+            disabled={loading}
+            className="px-3.5 py-2.5 rounded-xl bg-[#F4C542] text-black font-bold disabled:opacity-50"
             aria-label="Send message"
           >
             <Send className="w-4 h-4" />

@@ -1,5 +1,4 @@
 /* ROYAL FITNESS STUDIO LUXURY GOLD OVERRIDES FOR FITTRACK AI */
-@import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Montserrat:wght@400;500;600;700;800&family=Inter:wght@300;400;500;600;700&display=swap');
 
 :root, :host, html.dark {
   --color-green-300: #F6D66B !important;
@@ -294,4 +293,408 @@ button, a {
 [class*="bg-gradient-to-r"][class*="from-"],
 [style*="width"] {
   transition: width 0.4s ease;
+}
+
+/* === Hide Fake Demo Data Buttons (Real Supabase Data Only) === */
+[data-testid="cta-demo"],
+[data-testid="load-demo"] {
+  display: none !important;
+}
+
+/* === Mobile Responsiveness Polish === */
+@media (max-width: 768px) {
+  .card {
+    padding: 0.9rem !important;
+    border-radius: 1rem !important;
+  }
+  main {
+    padding-bottom: 5.5rem !important;
+  }
+}
+
+/* === Full Mobile Feature Parity === */
+@media (max-width: 768px) {
+  html, body, main {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+  }
+  table {
+    display: block;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  input, select, textarea, button {
+    font-size: 16px !important; /* Prevents iOS auto-zoom on focus */
+  }
+  .grid {
+    gap: 0.75rem !important;
+  }
+}
+
+/* === Bright, Glitch-Free Left Sidebar === */
+aside a,
+aside button {
+  color: #f4f4f5 !important;
+  font-weight: 600 !important;
+  border-radius: 0.75rem !important;
+}
+
+aside a:hover,
+aside button:hover {
+  color: #f4c542 !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+}
+
+aside a[aria-current="page"],
+aside a.active {
+  color: #f4c542 !important;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.24), rgba(212, 175, 55, 0.06)) !important;
+  border: 1px solid rgba(212, 175, 55, 0.45) !important;
+  box-shadow: 0 0 16px rgba(212, 175, 55, 0.14) !important;
+}
+
+
+/* ============================================================================
+   PRO GYM FLAGSHIP UI — BRIGHT TEXT & LUMINOUS GOLD BORDERS
+   ============================================================================ */
+html.dark {
+  color-scheme: dark;
+}
+
+/* Brighter, ultra-legible typography everywhere */
+html.dark .muted,
+html.dark [class*="text-zinc-400"],
+html.dark [class*="text-zinc-500"],
+html.dark [class*="text-zinc-600"] {
+  color: #e4e4e7 !important;
+}
+
+html.dark .label {
+  color: #ffd452 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.08em !important;
+  text-transform: uppercase !important;
+}
+
+html.dark h1,
+html.dark h2,
+html.dark h3,
+html.dark h4 {
+  color: #ffffff !important;
+  text-shadow: 0 2px 18px rgba(244, 197, 66, 0.16);
+}
+
+html.dark p,
+html.dark li,
+html.dark td {
+  color: #f4f4f5 !important;
+}
+
+html.dark th {
+  color: #ffd452 !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.06em !important;
+  text-transform: uppercase !important;
+}
+
+/* Eye-catching crisp gold borders on all cards */
+html.dark .card {
+  background: linear-gradient(155deg, rgba(28, 24, 16, 0.96) 0%, rgba(12, 12, 12, 0.99) 100%) !important;
+  border: 1.5px solid rgba(244, 197, 66, 0.42) !important;
+  box-shadow:
+    0 12px 32px -8px rgba(0, 0, 0, 0.85),
+    0 0 0 1px rgba(244, 197, 66, 0.08),
+    inset 0 1px 0 rgba(255, 224, 130, 0.28) !important;
+}
+
+html.dark .card:hover {
+  border-color: rgba(255, 212, 82, 0.82) !important;
+  box-shadow:
+    0 16px 38px -8px rgba(0, 0, 0, 0.9),
+    0 0 24px rgba(244, 197, 66, 0.24),
+    inset 0 1px 0 rgba(255, 232, 150, 0.4) !important;
+}
+
+/* Crisp glowing borders on inputs, selects, textareas */
+html.dark input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html.dark select,
+html.dark textarea,
+html.dark .input {
+  background-color: #111111 !important;
+  border: 1.5px solid rgba(244, 197, 66, 0.35) !important;
+  color: #ffffff !important;
+  font-weight: 500 !important;
+}
+
+html.dark input::placeholder,
+html.dark textarea::placeholder {
+  color: #a1a1aa !important;
+}
+
+html.dark input:focus,
+html.dark select:focus,
+html.dark textarea:focus,
+html.dark .input:focus {
+  border-color: #ffd452 !important;
+  box-shadow: 0 0 0 3px rgba(244, 197, 66, 0.22) !important;
+  outline: none !important;
+}
+
+/* Bright, sharp chips & badges */
+html.dark .chip-off {
+  color: #f4f4f5 !important;
+  background-color: #171717 !important;
+  border: 1px solid rgba(244, 197, 66, 0.3) !important;
+}
+
+html.dark .chip-on {
+  color: #070707 !important;
+  background: linear-gradient(135deg, #ffd452, #d4af37) !important;
+  border: 1px solid #ffe082 !important;
+  font-weight: 700 !important;
+  box-shadow: 0 0 14px rgba(244, 197, 66, 0.35) !important;
+}
+
+/* Ghost buttons brighter & framed */
+html.dark .btn-ghost {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(244, 197, 66, 0.35) !important;
+}
+
+html.dark .btn-ghost:hover {
+  color: #ffd452 !important;
+  border-color: #ffd452 !important;
+  background: rgba(244, 197, 66, 0.14) !important;
+}
+
+/* Crisp gold-accented table dividers */
+html.dark table tbody tr {
+  border-top: 1px solid rgba(244, 197, 66, 0.18) !important;
+}
+
+html.dark table tbody tr:hover {
+  background: rgba(244, 197, 66, 0.06) !important;
+}
+
+/* Brighter left sidebar & mobile bottom nav */
+html.dark aside a,
+html.dark aside button,
+html.dark nav.fixed.bottom-0 a,
+html.dark nav.fixed.bottom-0 button {
+  color: #ffffff !important;
+  font-weight: 600 !important;
+}
+
+html.dark aside a[aria-current="page"],
+html.dark aside a.active,
+html.dark nav.fixed.bottom-0 a[aria-current="page"],
+html.dark nav.fixed.bottom-0 a.active {
+  color: #ffd452 !important;
+  border-color: rgba(255, 212, 82, 0.65) !important;
+  background: linear-gradient(90deg, rgba(244, 197, 66, 0.24), rgba(244, 197, 66, 0.08)) !important;
+}
+
+
+/* ============================================================================
+   EYE-FRIENDLY LIGHT MODE (SOFT WARM IVORY & CHAMPAGNE GOLD)
+   ============================================================================ */
+html:not(.dark) body {
+  background-color: #FAF7F0 !important;
+  color: #1C1917 !important;
+}
+
+html:not(.dark) main {
+  background: radial-gradient(ellipse 80% 40% at 50% 0%, rgba(212, 175, 55, 0.12) 0%, transparent 70%) !important;
+}
+
+html:not(.dark) .card {
+  background: linear-gradient(155deg, #FFFFFF 0%, #FBF8F1 100%) !important;
+  border: 1.5px solid rgba(184, 134, 11, 0.35) !important;
+  box-shadow: 0 8px 24px -6px rgba(120, 90, 20, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9) !important;
+  color: #1C1917 !important;
+}
+
+html:not(.dark) .card:hover {
+  border-color: rgba(184, 134, 11, 0.7) !important;
+  box-shadow: 0 12px 30px -6px rgba(184, 134, 11, 0.2) !important;
+}
+
+html:not(.dark) h1,
+html:not(.dark) h2,
+html:not(.dark) h3,
+html:not(.dark) h4 {
+  color: #1C1917 !important;
+}
+
+html:not(.dark) .muted {
+  color: #57534E !important;
+}
+
+html:not(.dark) .label,
+html:not(.dark) th {
+  color: #996515 !important;
+  font-weight: 700 !important;
+}
+
+html:not(.dark) aside {
+  background: linear-gradient(180deg, #F5EFE2 0%, #FAF7F0 100%) !important;
+  border-right: 1px solid rgba(184, 134, 11, 0.28) !important;
+}
+
+html:not(.dark) aside a,
+html:not(.dark) aside button {
+  color: #292524 !important;
+}
+
+html:not(.dark) aside a[aria-current="page"],
+html:not(.dark) aside a.active {
+  color: #784F09 !important;
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.28), rgba(212, 175, 55, 0.08)) !important;
+  border: 1px solid rgba(184, 134, 11, 0.5) !important;
+}
+
+html:not(.dark) nav.fixed.bottom-0 {
+  background: rgba(250, 247, 240, 0.96) !important;
+  border-top: 1px solid rgba(184, 134, 11, 0.3) !important;
+}
+
+html:not(.dark) nav.fixed.bottom-0 a,
+html:not(.dark) nav.fixed.bottom-0 button {
+  color: #292524 !important;
+}
+
+html:not(.dark) input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+html:not(.dark) select,
+html:not(.dark) textarea,
+html:not(.dark) .input {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid rgba(184, 134, 11, 0.35) !important;
+  color: #1C1917 !important;
+}
+
+/* ============================================================================
+   MOBILE HORIZONTAL SCROLL FOR WIDE TABLES & 30-DAY CALENDAR
+   ============================================================================ */
+@media (max-width: 768px) {
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+  .overflow-x-auto,
+  table,
+  [class*="grid-cols-7"] {
+    overflow-x: auto !important;
+    -webkit-overflow-scrolling: touch !important;
+    touch-action: pan-x pan-y !important;
+    max-width: 100% !important;
+  }
+  .card {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: auto !important;
+  }
+}
+
+/* ============================================================================
+   MOBILE-FIRST TYPOGRAPHY, BORDERS, IMAGES & SPACING (<= 768px)
+   ============================================================================ */
+@media (max-width: 768px) {
+  html {
+    font-size: 14px !important;
+  }
+  main {
+    padding: 0.75rem 0.75rem 5.25rem 0.75rem !important;
+  }
+  h1 {
+    font-size: 1.35rem !important;
+    line-height: 1.25 !important;
+  }
+  h2 {
+    font-size: 1.15rem !important;
+    line-height: 1.3 !important;
+  }
+  h3, h4 {
+    font-size: 0.98rem !important;
+    line-height: 1.35 !important;
+  }
+  p, li, td, th, label, span {
+    overflow-wrap: break-word;
+  }
+  .text-2xl.font-bold,
+  .text-3xl.font-bold,
+  .text-2xl.font-extrabold,
+  .text-3xl.font-extrabold {
+    font-size: 1.45rem !important;
+    line-height: 1.2 !important;
+  }
+  .card {
+    padding: 0.85rem !important;
+    border-radius: 0.9rem !important;
+    border-width: 1px !important;
+  }
+  img, video, canvas {
+    max-width: 100% !important;
+    height: auto !important;
+    border-radius: 0.65rem;
+  }
+  .btn-primary,
+  .btn-ghost {
+    padding: 0.6rem 0.9rem !important;
+    font-size: 0.78rem !important;
+    border-radius: 0.75rem !important;
+  }
+  nav.fixed.bottom-0 {
+    padding: 0.35rem 0.25rem !important;
+  }
+  nav.fixed.bottom-0 a,
+  nav.fixed.bottom-0 button {
+    font-size: 0.68rem !important;
+    padding: 0.3rem 0.25rem !important;
+  }
+}
+
+/* ============================================================================
+   MOBILE TABLE & CARD HEADER FIX (DIET / WORKOUT / CHALLENGE)
+   ============================================================================ */
+@media (max-width: 768px) {
+  .card > div:first-child {
+    flex-wrap: wrap !important;
+    gap: 0.4rem !important;
+  }
+  table {
+    width: max-content !important;
+    min-width: 100% !important;
+    border-collapse: collapse !important;
+  }
+  th, td {
+    padding: 0.45rem 0.6rem !important;
+    font-size: 0.76rem !important;
+    white-space: nowrap !important;
+    text-align: left !important;
+  }
+  th:first-child, td:first-child {
+    min-width: 125px !important;
+    max-width: 165px !important;
+    white-space: normal !important;
+  }
+}
+
+/* ============================================================================
+   MOBILE DAY-SELECTOR PILLS (MON - SUN) WRAP CLEANLY
+   ============================================================================ */
+@media (max-width: 768px) {
+  div:has(> .chip-on),
+  div:has(> .chip-off) {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    gap: 0.4rem !important;
+    overflow-x: visible !important;
+    max-width: 100% !important;
+  }
+  .chip-on,
+  .chip-off {
+    padding: 0.35rem 0.7rem !important;
+    font-size: 0.75rem !important;
+    flex-shrink: 0 !important;
+  }
 }

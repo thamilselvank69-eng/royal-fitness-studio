@@ -12,10 +12,32 @@
         if (window.self !== window.top) {
           document.documentElement.classList.add('embedded-in-modal');
         }
-        var state = JSON.parse(localStorage.getItem('fittrack-ai-v1') || '{}');
-        state.theme = 'dark';
+        var params = new URLSearchParams(window.location.search);
+        var uid = params.get('uid');
+        var activeUid = localStorage.getItem('fittrack-ai-active-uid');
+        var raw = localStorage.getItem('fittrack-ai-v1');
+        var state = raw ? JSON.parse(raw) : null;
+        if (!state || state.isDemo || (state.profile && typeof state.profile.name === 'string' && state.profile.name.indexOf('(demo)') !== -1) || (uid && activeUid && uid !== activeUid)) {
+          var d = new Date();
+          var today = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+          state = {
+            theme: 'dark',
+            isDemo: false,
+            profile: null,
+            goal: null,
+            selectedMuscles: [],
+            logs: {},
+            challengeStart: today,
+            kcalOffset: 0
+          };
+        }
+        state.theme = state.theme === 'light' ? 'light' : 'dark';
         localStorage.setItem('fittrack-ai-v1', JSON.stringify(state));
-        document.documentElement.classList.add('dark');
+        if (state.theme === 'light') {
+          document.documentElement.classList.remove('dark');
+        } else {
+          document.documentElement.classList.add('dark');
+        }
       } catch (e) {
         document.documentElement.classList.add('dark');
       }
@@ -27,8 +49,6 @@
     </style>
     <script type="module" crossorigin src="./assets/index-D8RTnSd8.js"></script>
     <link rel="modulepreload" crossorigin href="./assets/rolldown-runtime-BLXQ4ufn.js">
-    <link rel="modulepreload" crossorigin href="./assets/charts-CBOnU1lC.js">
-    <link rel="modulepreload" crossorigin href="./assets/three-C2kFkoAV.js">
     <link rel="modulepreload" crossorigin href="./assets/ui-jesEUgov.js">
     <link rel="stylesheet" crossorigin href="./assets/index-DO6eF144.css">
     <link rel="stylesheet" href="./royal-theme.css">

@@ -92,8 +92,8 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin, onOpenMemberPortal,
               <p className="flex items-start space-x-2 pt-1">
                 <Clock className="w-4 h-4 text-[#F4C542] flex-shrink-0 mt-0.5" />
                 <span>
-                  Mon – Sat: 5:00 AM – 11:00 PM <br />
-                  <span className="text-red-400 font-semibold">Sunday: CLOSED</span>
+                  Mon – Sat: Open 24/7 <br />
+                  <span className="text-[#22c55e] font-semibold">Sunday: Open 24/7</span>
                 </span>
               </p>
             </div>

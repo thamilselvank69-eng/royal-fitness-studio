@@ -23,9 +23,51 @@ interface ExerciseLibraryModalProps {
 }
 
 const PAGE_SIZE = 24;
+let cachedExercises: OpenGymExercise[] | null = null;
+let cachedFullMap: Map<string, OpenGymExercise> | null = null;
+let fullFetchPromise: Promise<Map<string, OpenGymExercise>> | null = null;
+
+async function fetchJsonWithCache<T>(url: string): Promise<T> {
+  if (typeof caches !== 'undefined') {
+    try {
+      const cache = await caches.open('royal-gym-exercises-v1');
+      const hit = await cache.match(url);
+      if (hit) return (await hit.json()) as T;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      await cache.put(url, res.clone());
+      return (await res.json()) as T;
+    } catch {
+      // Fallback to normal fetch if Cache API is unavailable
+    }
+  }
+  const res = await fetch(url);
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return (await res.json()) as T;
+}
+
+function loadFullExerciseMap(): Promise<Map<string, OpenGymExercise>> {
+  if (cachedFullMap) return Promise.resolve(cachedFullMap);
+  if (!fullFetchPromise) {
+    fullFetchPromise = fetchJsonWithCache<OpenGymExercise[]>('/opengym-exercises.json')
+      .then((list) => {
+        const map = new Map<string, OpenGymExercise>();
+        for (const item of list) {
+          if (item?.id) map.set(item.id, item);
+        }
+        cachedFullMap = map;
+        return map;
+      })
+      .catch(() => {
+        fullFetchPromise = null;
+        return new Map<string, OpenGymExercise>();
+      });
+  }
+  return fullFetchPromise;
+}
 
 export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({ isOpen, onClose, embedded = false, initialSearch = '' }) => {
-  const [exercises, setExercises] = useState<OpenGymExercise[]>([]);
+  const [exercises, setExercises] = useState<OpenGymExercise[]>(cachedExercises || []);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [search, setSearch] = useState(initialSearch);
@@ -54,23 +96,66 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({ isOp
   const [selected, setSelected] = useState<OpenGymExercise | null>(null);
 
   useEffect(() => {
-    if (!isOpen || exercises.length > 0) return;
-    setLoading(true);
+    if (!isOpen) return;
+    if (cachedExercises && cachedExercises.length > 48) {
+      setExercises(cachedExercises);
+      return;
+    }
+    let cancelled = false;
     setError('');
-    fetch('/opengym-exercises.json')
-      .then((res) => {
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        return res.json();
-      })
-      .then((data: OpenGymExercise[]) => {
+
+    // Tier 1: Load top 48 exercises (5.1 KB) immediately so UI renders in milliseconds even on slow 4G
+    if (exercises.length === 0) {
+      setLoading(true);
+      fetchJsonWithCache<OpenGymExercise[]>('/opengym-exercises-top.json')
+        .then((top) => {
+          if (cancelled || cachedExercises) return;
+          if (Array.isArray(top) && top.length > 0) {
+            setExercises(top);
+            setLoading(false);
+          }
+        })
+        .catch(() => {
+          // Tier 2 will still populate the list or surface the error
+        });
+    }
+
+    // Tier 2: Load compact lite index for all 6,554 exercises (660 KB, cached in browser Cache API)
+    fetchJsonWithCache<OpenGymExercise[]>('/opengym-exercises-lite.json')
+      .then((data) => {
+        if (cancelled) return;
+        cachedExercises = data;
         setExercises(data);
         setLoading(false);
       })
       .catch((err) => {
-        setError(`Failed to load exercises: ${err.message}`);
+        if (cancelled) return;
+        if (exercises.length === 0) {
+          setError(`Failed to load exercises: ${err.message}`);
+        }
         setLoading(false);
       });
-  }, [isOpen, exercises.length]);
+
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
+
+  // Tier 3: Enrich selected exercise with full description & instructions on demand
+  useEffect(() => {
+    if (!selected || selected.instructions?.length) return;
+    let cancelled = false;
+    void loadFullExerciseMap().then((map) => {
+      if (cancelled) return;
+      const full = map.get(selected.id);
+      if (full) {
+        setSelected((prev) => (prev && prev.id === full.id ? { ...prev, ...full } : prev));
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [selected?.id]);
 
   const bodyParts = useMemo(() => {
     const set = new Set(exercises.map((e) => e.bodyPart).filter(Boolean));
@@ -190,6 +275,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({ isOp
                         src={`/exercise-media/still/${ex.id}.webp`}
                         alt={ex.name}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                       />
                       <div className="absolute bottom-2 right-2 p-1.5 rounded-full bg-black/80 border border-[#D4AF37]/40 text-[#F4C542]">
@@ -327,6 +413,7 @@ export const ExerciseLibraryModal: React.FC<ExerciseLibraryModalProps> = ({ isOp
                         src={`/exercise-media/still/${ex.id}.webp`}
                         alt={ex.name}
                         loading="lazy"
+                        decoding="async"
                         className="w-full h-full object-cover group-hover:scale-105 transition duration-300"
                       />
                       <div className="absolute bottom-2 right-2 p-1.5 rounded-full bg-black/80 border border-[#D4AF37]/40 text-[#F4C542]">

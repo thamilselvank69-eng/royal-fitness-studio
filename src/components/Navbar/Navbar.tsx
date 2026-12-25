@@ -224,9 +224,12 @@ export const Navbar = ({ activeSection, onOpenFitTrack, onOpenExercises, onOpenM
                 </button>
               </div>
 
-              <div className="py-2.5 flex items-center space-x-2 text-[11px] text-[#D4AF37] font-semibold">
-                <ShieldCheck className="w-4 h-4 text-[#F4C542]" />
-                <span>2,500 Sq Ft AC • No. 1 in Vedasandur</span>
+              <div className="py-2.5 flex items-center justify-between gap-2 text-[11px] text-[#D4AF37] font-semibold">
+                <span className="flex items-center space-x-2">
+                  <ShieldCheck className="w-4 h-4 text-[#F4C542] shrink-0" />
+                  <span>2,500 Sq Ft AC • No. 1 in Vedasandur</span>
+                </span>
+                <LanguageSwitcher />
               </div>
 
               <nav className="mt-4 flex flex-col space-y-1.5">

@@ -21,9 +21,15 @@ export const Testimonials = () => {
   const handleReviewRedirect = (e: React.FormEvent) => {
     e.preventDefault();
     if (!reviewerName || !reviewMessage) return;
+    // Copy review text to clipboard so the member can paste it directly into Google Maps
+    try {
+      void navigator.clipboard.writeText(reviewMessage.trim());
+    } catch {
+      // ignore clipboard errors
+    }
     setHasSubmittedLocal(true);
-    // Redirect directly to the authentic Google Business Maps review submission dialog
-    const googleReviewUrl = "https://maps.app.goo.gl/Gue77f4XA6gkE6ZLA";
+    // Open the official Google Business Maps review page
+    const googleReviewUrl = BUSINESS_CONFIG.contact.mapsUrl || 'https://maps.app.goo.gl/Gue77f4XA6gkE6ZLA';
     window.open(googleReviewUrl, '_blank', 'noopener,noreferrer');
   };
 
@@ -156,15 +162,15 @@ export const Testimonials = () => {
                 <CheckCircle2 className="w-8 h-8 text-green-400 mx-auto" />
                 <h4 className="text-sm font-bold text-white uppercase">Thank you, {reviewerName}!</h4>
                 <p className="text-xs text-[#B8B8B8]">
-                  We have forwarded your feedback to our official Google Business page. We appreciate your dedication!
+                  Your review has been copied! Paste it and tap <strong className="text-white">Post</strong> on the Google Maps page that just opened so it appears publicly on Google Maps.
                 </p>
                 <a
                   href={BUSINESS_CONFIG.contact.mapsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center text-xs font-bold text-[#F4C542] hover:underline"
+                  className="inline-flex items-center px-4 py-2 rounded-lg bg-[#F4C542] text-black text-xs font-black uppercase hover:brightness-110"
                 >
-                  View on Google Maps →
+                  Open Google Maps Review →
                 </a>
               </div>
             ) : (

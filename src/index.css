@@ -32,35 +32,41 @@
 
 /* Custom Luxury Gradients & Utilities */
 .text-gold-gradient {
-  background: linear-gradient(135deg, #FFF0BD 0%, #F4C542 30%, #D4AF37 70%, #AA771C 100%);
+  background: linear-gradient(135deg, #FFF7D6 0%, #FFD452 35%, #F4C542 68%, #FFB000 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
+  filter: drop-shadow(0 2px 14px rgba(244, 197, 66, 0.25));
 }
 
 .text-gold-light {
-  background: linear-gradient(180deg, #FFFFFF 0%, #F4C542 100%);
+  background: linear-gradient(180deg, #FFFFFF 0%, #FFD452 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
 .border-gold-subtle {
-  border-color: rgba(212, 175, 55, 0.2);
+  border-color: rgba(244, 197, 66, 0.32);
 }
 
 .border-gold-glow {
-  border-color: rgba(244, 197, 66, 0.45);
-  box-shadow: 0 0 25px rgba(212, 175, 55, 0.12);
+  border-color: rgba(255, 212, 82, 0.6);
+  box-shadow: 0 0 28px rgba(244, 197, 66, 0.2);
 }
 
 .gold-glass {
-  background: rgba(24, 24, 24, 0.7);
+  background: linear-gradient(155deg, rgba(28, 24, 16, 0.85), rgba(14, 14, 14, 0.92));
   backdrop-filter: blur(12px);
-  border: 1px solid rgba(212, 175, 55, 0.15);
+  border: 1px solid rgba(244, 197, 66, 0.26);
 }
 
 .gold-glass-hover:hover {
-  background: rgba(32, 32, 32, 0.85);
-  border-color: rgba(244, 197, 66, 0.4);
+  background: linear-gradient(155deg, rgba(36, 30, 18, 0.92), rgba(18, 18, 18, 0.96));
+  border-color: rgba(255, 212, 82, 0.58);
+}
+
+/* Brighter, crisp body copy across dark sections */
+[class*="text-[#B8B8B8]"] {
+  color: #D4D4D8 !important;
 }
 
 /* Scrollbar Styling */
@@ -125,4 +131,19 @@
   stroke: #ffffff;
   stroke-width: 1.2;
   filter: drop-shadow(0 0 10px rgba(244, 197, 66, 0.75));
+}
+
+/* Hide Google Translate floating top banner bar & prevent body shift */
+.goog-te-banner-frame.skiptranslate,
+.VIpgJd-ZVi9od-ORHb-OEVmcd,
+.VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
+iframe.goog-te-banner-frame {
+  display: none !important;
+  visibility: hidden !important;
+  height: 0 !important;
+}
+
+body {
+  top: 0px !important;
+  position: static !important;
 }

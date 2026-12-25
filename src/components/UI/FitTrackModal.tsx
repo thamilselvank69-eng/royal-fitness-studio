@@ -1,10 +1,84 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ExternalLink, HelpCircle, Calculator, Target, Box, MessageSquareHeart, ChevronDown, ChevronUp, Sparkles, Lock, Phone, Mail, User, Bot, Home, Dumbbell, Utensils, Calendar, CheckSquare, TrendingUp, Accessibility } from 'lucide-react';
+import { X, ExternalLink, HelpCircle, Calculator, Target, Box, MessageSquareHeart, ChevronDown, ChevronUp, Sparkles, Lock, LogOut, Loader2, Bot, Home, Dumbbell, Utensils, Calendar, CheckSquare, TrendingUp, Accessibility } from 'lucide-react';
 import { BUSINESS_CONFIG } from '../../data/business';
-import { validateRealEmail } from '../../lib/auth';
+import { supabase } from '../../lib/supabase';
+import { getCurrentAuthContext, signInWithGoogle, signOutMember, type AuthUserContext } from '../../lib/auth';
+import {
+  fetchFitnessProfile,
+  upsertFitnessProfile,
+  type FitnessProfileRow,
+} from '../../lib/supabasePlatform';
 import { RoyalAICoachDrawer } from './RoyalAICoachDrawer';
 import { ExerciseLibraryModal } from './ExerciseLibraryModal';
+
+const FITTRACK_KEY = 'fittrack-ai-v1';
+const FITTRACK_UID_KEY = 'fittrack-ai-active-uid';
+
+function buildFreshFitTrackState() {
+  const today = new Date();
+  const yyyy = today.getFullYear();
+  const mm = String(today.getMonth() + 1).padStart(2, '0');
+  const dd = String(today.getDate()).padStart(2, '0');
+  return {
+    theme: 'dark',
+    profile: null,
+    goal: null,
+    selectedMuscles: [],
+    logs: {},
+    challengeStart: `${yyyy}-${mm}-${dd}`,
+    kcalOffset: 0,
+  };
+}
+
+function saveFitTrackForUser(uid: string) {
+  try {
+    const current = localStorage.getItem(FITTRACK_KEY);
+    if (current) {
+      localStorage.setItem(`${FITTRACK_KEY}:${uid}`, current);
+    }
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function activateFitTrackForUser(uid: string) {
+  try {
+    const prevUid = localStorage.getItem(FITTRACK_UID_KEY);
+    if (prevUid && prevUid !== uid) {
+      saveFitTrackForUser(prevUid);
+    }
+
+    const userSaved = localStorage.getItem(`${FITTRACK_KEY}:${uid}`);
+    if (userSaved) {
+      localStorage.setItem(FITTRACK_KEY, userSaved);
+    } else {
+      // Brand new user: always start at Day 1 with an empty profile
+      const fresh = JSON.stringify(buildFreshFitTrackState());
+      localStorage.setItem(`${FITTRACK_KEY}:${uid}`, fresh);
+      localStorage.setItem(FITTRACK_KEY, fresh);
+    }
+    localStorage.setItem(FITTRACK_UID_KEY, uid);
+  } catch {
+    // ignore storage errors
+  }
+}
+
+function clearActiveFitTrackSession() {
+  try {
+    const activeUid = localStorage.getItem(FITTRACK_UID_KEY);
+    if (activeUid) {
+      saveFitTrackForUser(activeUid);
+    }
+    localStorage.removeItem(FITTRACK_KEY);
+    localStorage.removeItem(FITTRACK_UID_KEY);
+    localStorage.removeItem('royal_member_name');
+    localStorage.removeItem('royal_member_contact');
+    localStorage.removeItem('royal_member_phone');
+  } catch {
+    // ignore storage errors
+  }
+}
 
 interface FitTrackModalProps {
   isOpen: boolean;
@@ -43,22 +117,226 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
   isOpen,
   onClose,
 }) => {
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [, setIsLoaded] = useState(false);
   const [showGuide, setShowGuide] = useState(false);
   const [isCoachOpen, setIsCoachOpen] = useState(false);
   const [activeTab, setActiveTab] = useState<'3d-body' | 'studio'>('studio');
   const [activeNav, setActiveNav] = useState<string>('Home');
-  const [memberUser, setMemberUser] = useState<string>(() => localStorage.getItem('royal_member_name') || '');
-  const [loginName, setLoginName] = useState('');
-  const [loginContact, setLoginContact] = useState('');
+  const [authContext, setAuthContext] = useState<AuthUserContext | null>(() => {
+    const cachedUid = localStorage.getItem(FITTRACK_UID_KEY);
+    if (!cachedUid) return null;
+    return {
+      id: cachedUid,
+      email: '',
+      fullName: localStorage.getItem('royal_member_name') || 'Member',
+      phone: null,
+      role: 'member',
+      emailVerified: true,
+    };
+  });
+  const [authChecking, setAuthChecking] = useState(() => !localStorage.getItem(FITTRACK_UID_KEY));
+  const [loginLoading, setLoginLoading] = useState(false);
   const [loginError, setLoginError] = useState('');
 
-  useEffect(() => {
-    if (isOpen) {
-      setIsLoaded(false);
-      setMemberUser(localStorage.getItem('royal_member_name') || '');
+  const syncCurrentFitTrackToSupabase = useCallback(async (uid: string) => {
+    try {
+      const raw = localStorage.getItem(FITTRACK_KEY);
+      if (!raw) return;
+      const parsed = JSON.parse(raw) as {
+        isDemo?: boolean;
+        profile?: {
+          name?: string;
+          age?: number;
+          gender?: string;
+          heightCm?: number;
+          weightKg?: number;
+          activity?: string;
+          experience?: string;
+          diet?: string;
+          workoutMinutes?: number;
+        } | null;
+        goal?: { type?: string; daysPerWeek?: number } | null;
+      };
+      // Never sync fake demo data to Supabase
+      if (!parsed?.profile || parsed.isDemo || parsed.profile.name?.includes('(demo)')) return;
+
+      const p = parsed.profile;
+      const h = Math.min(250, Math.max(80, Number(p.heightCm) || 170));
+      const w = Math.min(300, Math.max(20, Number(p.weightKg) || 70));
+      const bmi = h > 0 ? +Math.min(99.9, w / Math.pow(h / 100, 2)).toFixed(1) : null;
+      const actMap: Record<string, FitnessProfileRow['activity_level']> = {
+        sedentary: 'sedentary',
+        light: 'light',
+        moderate: 'moderate',
+        active: 'active',
+        very_active: 'very_active',
+        very: 'very_active',
+      };
+      const goalMap: Record<string, FitnessProfileRow['fitness_goal']> = {
+        lose: 'weight_loss',
+        gain: 'muscle_gain',
+        maintain: 'general_fitness',
+        recomp: 'muscle_gain',
+        strength: 'strength',
+        endurance: 'endurance',
+      };
+      const dietMap: Record<string, FitnessProfileRow['dietary_preference']> = {
+        veg: 'veg',
+        non_veg: 'non_veg',
+        nonveg: 'non_veg',
+        eggetarian: 'eggetarian',
+        egg: 'eggetarian',
+        vegan: 'vegan',
+      };
+      const sexVal: FitnessProfileRow['sex'] =
+        p.gender === 'female' ? 'female' : p.gender === 'male' ? 'male' : 'other';
+      const expVal: FitnessProfileRow['experience_level'] =
+        p.experience === 'advanced'
+          ? 'advanced'
+          : p.experience === 'intermediate'
+          ? 'intermediate'
+          : 'beginner';
+
+      const cleanState = { ...parsed, theme: 'dark', isDemo: false };
+
+      const res = await upsertFitnessProfile({
+        user_id: uid,
+        age: p.age ? Math.min(110, Math.max(10, Math.round(Number(p.age)))) : null,
+        sex: sexVal,
+        height_cm: h,
+        weight_kg: w,
+        activity_level: actMap[p.activity || 'light'] || 'moderate',
+        fitness_goal: goalMap[parsed.goal?.type || 'maintain'] || 'general_fitness',
+        experience_level: expVal,
+        training_days_per_week: Math.min(7, Math.max(1, Number(parsed.goal?.daysPerWeek) || 4)),
+        session_duration_mins: Math.min(180, Math.max(15, Number(p.workoutMinutes) || 45)),
+        dietary_preference: dietMap[p.diet || 'veg'] || 'veg',
+        bmi,
+        bmr: null,
+        tdee: null,
+        daily_calorie_target: null,
+        protein_target_g: null,
+        carbs_target_g: null,
+        fats_target_g: null,
+        calculation_version: 'fittrack_sync_v2',
+        requires_professional_review: false,
+        fittrack_state: cleanState as Record<string, unknown>,
+      });
+      if (!res.ok) {
+        console.error('[FitTrack] Supabase sync failed:', res.error);
+      }
+    } catch (err) {
+      console.error('[FitTrack] sync error:', err);
     }
-  }, [isOpen]);
+  }, []);
+
+  const syncUserSession = useCallback(async (mountedRef: { current: boolean }, silent = false) => {
+    if (!silent) setAuthChecking(true);
+    const ctx = await getCurrentAuthContext();
+    if (!mountedRef.current) return;
+    if (ctx) {
+      activateFitTrackForUser(ctx.id);
+      if (!silent) {
+        // Hydrate authoritative Supabase fitness_profiles row on initial load
+        const remoteProfile = await fetchFitnessProfile(ctx.id);
+        if (remoteProfile && mountedRef.current) {
+          try {
+            const remoteFitTrack = remoteProfile.fittrack_state as Record<string, unknown> | null | undefined;
+            if (remoteFitTrack && typeof remoteFitTrack === 'object' && !remoteFitTrack.isDemo) {
+              const hydrated = {
+                ...buildFreshFitTrackState(),
+                ...remoteFitTrack,
+                isDemo: false,
+              };
+              const json = JSON.stringify(hydrated);
+              localStorage.setItem(FITTRACK_KEY, json);
+              localStorage.setItem(`${FITTRACK_KEY}:${ctx.id}`, json);
+            } else {
+              const existingRaw = localStorage.getItem(FITTRACK_KEY);
+              const existing = existingRaw ? JSON.parse(existingRaw) : buildFreshFitTrackState();
+              if (!existing.profile || existing.isDemo) {
+                const hydrated = {
+                  ...existing,
+                  isDemo: false,
+                  profile: {
+                    name: ctx.fullName || '',
+                    age: remoteProfile.age ?? 25,
+                    gender: remoteProfile.sex === 'female' ? 'female' : 'male',
+                    heightCm: Number(remoteProfile.height_cm) || 170,
+                    weightKg: Number(remoteProfile.weight_kg) || 70,
+                    targetWeightKg: Number(remoteProfile.weight_kg) || 70,
+                    activity: remoteProfile.activity_level || 'light',
+                    experience: remoteProfile.experience_level || 'beginner',
+                    diet: remoteProfile.dietary_preference === 'non_veg' ? 'nonveg' : (remoteProfile.dietary_preference || 'veg'),
+                    allergies: [],
+                    equipment: ['bodyweight'],
+                    workoutMinutes: remoteProfile.session_duration_mins || 45,
+                    injuries: '',
+                  },
+                };
+                const json = JSON.stringify(hydrated);
+                localStorage.setItem(FITTRACK_KEY, json);
+                localStorage.setItem(`${FITTRACK_KEY}:${ctx.id}`, json);
+              }
+            }
+          } catch {
+            // ignore parse errors
+          }
+        }
+      }
+      setAuthContext((prev) => (prev?.id === ctx.id ? prev : ctx));
+      setIsLoaded(false);
+    } else {
+      clearActiveFitTrackSession();
+      setAuthContext(null);
+    }
+    setAuthChecking(false);
+  }, []);
+
+  // Persist real profile & tracker changes inside FitTrack iframe to Supabase promptly
+  useEffect(() => {
+    if (!isOpen || !authContext) return;
+    let lastHash = localStorage.getItem(FITTRACK_KEY) || '';
+    const flush = () => {
+      const current = localStorage.getItem(FITTRACK_KEY) || '';
+      if (current && current !== lastHash) {
+        lastHash = current;
+        saveFitTrackForUser(authContext.id);
+        void syncCurrentFitTrackToSupabase(authContext.id);
+      }
+    };
+    const timer = window.setInterval(flush, 15000);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.clearInterval(timer);
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, [isOpen, authContext, syncCurrentFitTrackToSupabase]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const mountedRef = { current: true };
+    void syncUserSession(mountedRef);
+
+    const authListener = supabase?.auth.onAuthStateChange((event) => {
+      if (!mountedRef.current) return;
+      if (event === 'SIGNED_OUT') {
+        clearActiveFitTrackSession();
+        setAuthContext(null);
+        setAuthChecking(false);
+      } else if (event === 'SIGNED_IN') {
+        void syncUserSession(mountedRef, true);
+      }
+    });
+
+    return () => {
+      mountedRef.current = false;
+      const activeUid = localStorage.getItem(FITTRACK_UID_KEY);
+      if (activeUid) saveFitTrackForUser(activeUid);
+      authListener?.data.subscription.unsubscribe();
+    };
+  }, [isOpen, syncUserSession]);
 
   const [exerciseSearch, setExerciseSearch] = useState<string>('');
 
@@ -78,49 +356,35 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
     return () => window.removeEventListener('message', onMsg);
   }, []);
 
-  const handleStudioLogin = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleStudioGoogleLogin = async () => {
     setLoginError('');
-    const contact = loginContact.trim();
-    const isPhone = /^[0-9+\-\s]{8,15}$/.test(contact);
-    const isEmail = contact.includes('@');
-    if (!loginName.trim() || loginName.trim().length < 2) {
-      setLoginError('Please enter your real full name (at least 2 characters).');
-      return;
+    setLoginLoading(true);
+    const res = await signInWithGoogle();
+    if (!res.ok) {
+      setLoginError(res.error || 'Google sign-in failed.');
+      setLoginLoading(false);
     }
-    if (isEmail) {
-      const emailErr = validateRealEmail(contact);
-      if (emailErr) {
-        setLoginError(emailErr);
-        return;
-      }
-    } else if (!isPhone) {
-      setLoginError('Please enter a valid Email or Phone Number.');
-      return;
-    }
-    localStorage.setItem('royal_member_name', loginName.trim());
-    localStorage.setItem('royal_member_contact', contact);
-    if (isPhone) localStorage.setItem('royal_member_phone', contact);
-    setMemberUser(loginName.trim());
   };
 
+  const handleStudioLogout = async () => {
+    if (authContext) {
+      await syncCurrentFitTrackToSupabase(authContext.id);
+    }
+    clearActiveFitTrackSession();
+    await signOutMember();
+    setAuthContext(null);
+    setIsLoaded(false);
+  };
+
+  if (!isOpen && !authContext) return null;
+
   return (
-    <AnimatePresence>
-      {isOpen && (
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.25 }}
-          className="fixed inset-0 z-[100] flex items-center justify-center bg-[#070707]"
-        >
-          <motion.div
-            initial={{ scale: 0.97, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.97, opacity: 0 }}
-            transition={{ duration: 0.35, ease: 'easeOut' }}
-            className="relative w-full h-full bg-[#070707] flex flex-col overflow-hidden"
-          >
+    <div
+      className={`fixed inset-0 z-[100] items-center justify-center bg-[#070707] ${
+        isOpen ? 'flex' : 'hidden'
+      }`}
+    >
+      <div className="relative w-full h-full bg-[#070707] flex flex-col overflow-hidden">
             {/* Single Clean Brand Header with Animated Gold Accent */}
             <div className="relative flex items-center justify-between gap-2 px-3 sm:px-6 py-2.5 bg-[#0E0E0E] border-b border-[#D4AF37]/30 overflow-hidden">
               {/* Subtle animated gold shimmer line along bottom border */}
@@ -153,16 +417,6 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
               </div>
 
               <div className="flex items-center space-x-2">
-                <button
-                  type="button"
-                  onClick={() => setIsCoachOpen(true)}
-                  className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg text-xs font-bold uppercase bg-[#F4C542] text-black hover:brightness-110 transition-all shadow-sm"
-                  title="Open Royal Advanced AI Coach"
-                >
-                  <Bot className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">AI Coach</span>
-                </button>
-
                 <motion.button
                   whileTap={{ scale: 0.95 }}
                   type="button"
@@ -179,6 +433,17 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                   {showGuide ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
                 </motion.button>
 
+                {authContext && (
+                  <button
+                    type="button"
+                    onClick={handleStudioLogout}
+                    className="inline-flex items-center space-x-1 px-2.5 py-1.5 rounded-lg bg-white/5 hover:bg-white/10 text-[#B8B8B8] hover:text-white border border-white/10 text-xs font-bold uppercase transition-colors"
+                    title="Sign Out of FitTrack AI"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span className="hidden sm:inline">Logout</span>
+                  </button>
+                )}
                 <a
                   href="/fittrack/index.html"
                   target="_blank"
@@ -188,16 +453,21 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
-                <motion.button
-                  whileTap={{ scale: 0.95 }}
+                <button
                   type="button"
-                  onClick={onClose}
+                  onClick={() => {
+                    if (authContext) {
+                      saveFitTrackForUser(authContext.id);
+                      void syncCurrentFitTrackToSupabase(authContext.id);
+                    }
+                    onClose();
+                  }}
                   className="inline-flex items-center space-x-1.5 px-3 py-1.5 rounded-lg bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/30 text-xs font-bold uppercase transition-colors"
                   title="Close Studio"
                 >
                   <X className="w-4 h-4" />
                   <span className="hidden sm:inline">Close</span>
-                </motion.button>
+                </button>
               </div>
             </div>
 
@@ -247,103 +517,62 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
               )}
             </AnimatePresence>
 
-            {/* Embedded Application Frame or Member Login Gate */}
+            {/* Embedded Application Frame or Google Sign-In Gate */}
             <div className="relative flex-1 flex flex-col min-h-0 w-full bg-[#070707] overflow-hidden">
-              {!memberUser ? (
+              {authChecking ? (
+                <div className="w-full h-full flex items-center justify-center p-4 bg-[#070707]">
+                  <div className="flex flex-col items-center gap-3 text-center">
+                    <Loader2 className="w-7 h-7 animate-spin text-[#F4C542]" />
+                    <p className="text-xs text-[#B8B8B8]">Verifying your private FitTrack session...</p>
+                  </div>
+                </div>
+              ) : !authContext ? (
                 <div className="w-full h-full flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.12),transparent_65%)]">
-                  <form
-                    onSubmit={handleStudioLogin}
-                    className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-[#111111] border border-[#D4AF37]/40 shadow-2xl space-y-4"
-                  >
-                    <div className="text-center space-y-1.5">
+                  <div className="w-full max-w-md p-6 sm:p-8 rounded-2xl bg-[#111111] border border-[#D4AF37]/40 shadow-2xl space-y-5">
+                    <div className="text-center space-y-2">
                       <div className="w-12 h-12 mx-auto rounded-full bg-[#D4AF37]/15 border border-[#D4AF37]/40 flex items-center justify-center text-[#F4C542]">
                         <Lock className="w-5 h-5" />
                       </div>
                       <h3 className="text-lg sm:text-xl font-black text-white font-heading uppercase">
-                        Member Access Required
+                        Private FitTrack AI Access
                       </h3>
-                      <p className="text-xs text-[#B8B8B8]">
-                        Sign in with your <strong className="text-[#F4C542]">Email or Phone Number</strong> to unlock the 3D Body &amp; AI Workout Studio.
+                      <p className="text-xs text-[#B8B8B8] leading-relaxed">
+                        Sign in with your verified <strong className="text-[#F4C542]">Google account</strong>. New members start fresh on <strong className="text-white">Day 1</strong> with an empty profile, kept strictly private to your account.
                       </p>
                     </div>
 
                     {loginError && (
-                      <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300">
+                      <div className="p-3 rounded-xl bg-red-500/10 border border-red-500/30 text-xs text-red-300 text-center">
                         {loginError}
                       </div>
                     )}
 
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#B8B8B8] uppercase mb-1">Full Name</label>
-                      <div className="relative">
-                        <User className="w-4 h-4 text-[#B8B8B8] absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          required
-                          value={loginName}
-                          onChange={(e) => setLoginName(e.target.value)}
-                          placeholder="Enter your name"
-                          className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#070707] border border-white/10 focus:border-[#D4AF37] text-sm text-white outline-none"
-                        />
-                      </div>
-                    </div>
-
-                    <div>
-                      <label className="block text-[11px] font-bold text-[#B8B8B8] uppercase mb-1">Email or Phone Number</label>
-                      <div className="relative">
-                        <Mail className="w-4 h-4 text-[#B8B8B8] absolute left-3 top-3" />
-                        <input
-                          type="text"
-                          required
-                          value={loginContact}
-                          onChange={(e) => setLoginContact(e.target.value)}
-                          placeholder="e.g., 9876543210 or name@email.com"
-                          className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-[#070707] border border-white/10 focus:border-[#D4AF37] text-sm text-white outline-none"
-                        />
-                      </div>
-                    </div>
-
                     <button
-                      type="submit"
-                      className="w-full py-3 rounded-xl bg-gradient-to-r from-[#D4AF37] via-[#F4C542] to-[#FFB000] text-black font-black text-xs uppercase tracking-wider shadow-lg hover:brightness-110 transition-all flex items-center justify-center space-x-2"
+                      type="button"
+                      disabled={loginLoading}
+                      onClick={handleStudioGoogleLogin}
+                      className="w-full py-3.5 px-5 rounded-xl bg-white text-zinc-900 font-bold text-sm flex items-center justify-center gap-3 hover:bg-zinc-100 transition-colors disabled:opacity-60 shadow-lg"
                     >
-                      <Phone className="w-3.5 h-3.5" />
-                      <span>Continue to AI Studio</span>
+                      {loginLoading ? (
+                        <Loader2 className="w-4 h-4 animate-spin text-zinc-700" />
+                      ) : (
+                        <svg className="w-5 h-5 shrink-0" viewBox="0 0 24 24" aria-hidden="true">
+                          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+                          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+                          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z" />
+                          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" />
+                        </svg>
+                      )}
+                      <span>{loginLoading ? 'Redirecting to Google...' : 'Continue with Google'}</span>
                     </button>
-                  </form>
+
+                    <p className="text-[11px] text-center text-zinc-500">
+                      Only you can access your profile, BMI, workouts, diet plan &amp; progress.
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <>
-                  <AnimatePresence>
-                    {activeTab === 'studio' && !isLoaded && (
-                      <motion.div
-                        initial={{ opacity: 1 }}
-                        exit={{ opacity: 0 }}
-                        transition={{ duration: 0.4 }}
-                        className="absolute inset-0 z-10 flex flex-col items-center justify-center bg-[#070707]"
-                      >
-                        <div className="relative flex items-center justify-center mb-4">
-                          <motion.div
-                            animate={{ scale: [1, 1.35, 1], opacity: [0.5, 0.15, 0.5] }}
-                            transition={{ repeat: Infinity, duration: 2, ease: 'easeInOut' }}
-                            className="absolute w-24 h-24 rounded-full border border-[#F4C542]/50"
-                          />
-                          <img
-                            src={BUSINESS_CONFIG.logoUrl}
-                            alt="Royal Fitness Studio"
-                            className="relative w-16 h-16 object-cover rounded-full border-2 border-[#D4AF37] bg-white p-0.5 shadow-[0_0_25px_rgba(244,197,66,0.4)]"
-                          />
-                        </div>
-                        <span className="font-heading text-sm font-black text-[#F4C542] tracking-[0.25em] uppercase">
-                          {BUSINESS_CONFIG.name}
-                        </span>
-                        <span className="text-[11px] text-[#B8B8B8] mt-1">
-                          Welcome, {memberUser} • Initializing 3D Body &amp; AI Studio...
-                        </span>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-
                   <div className="flex-1 flex min-h-0 overflow-hidden">
                     {/* Left Sidebar shown on 3D Body Model view */}
                     {activeTab === '3d-body' && (
@@ -381,15 +610,18 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                                   setActiveTab('3d-body');
                                   return;
                                 }
+                                if (item.label === 'AI Fitness Assistant') {
+                                  setIsCoachOpen(true);
+                                }
                                 setActiveTab('studio');
                               }}
                               className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-[13px] font-semibold tracking-wide transition-all text-left ${
                                 isActive
                                   ? 'bg-gradient-to-r from-[#D4AF37]/25 via-[#D4AF37]/10 to-transparent text-[#F4C542] border border-[#D4AF37]/50 shadow-[0_0_18px_rgba(212,175,55,0.15)]'
-                                  : 'text-zinc-300 hover:text-white hover:bg-white/5 border border-transparent'
+                                  : 'text-zinc-100 hover:text-[#F4C542] hover:bg-white/10 border border-transparent'
                               }`}
                             >
-                              <Icon className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-[#F4C542]' : 'text-zinc-400'}`} />
+                              <Icon className={`w-[17px] h-[17px] shrink-0 ${isActive ? 'text-[#F4C542]' : 'text-zinc-200'}`} />
                               <span className="truncate">{item.label}</span>
                             </button>
                           );
@@ -442,7 +674,8 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
                         </>
                       )}
                       <iframe
-                        src="/fittrack/index.html"
+                        key={authContext.id}
+                        src={`/fittrack/index.html?uid=${encodeURIComponent(authContext.id)}`}
                         title="Royal FitTrack AI Interactive Suite"
                         onLoad={() => setIsLoaded(true)}
                         className={`w-full h-full border-0 ${activeTab === '3d-body' ? 'hidden' : ''}`}
@@ -454,9 +687,7 @@ export const FitTrackModal: React.FC<FitTrackModalProps> = ({
             </div>
 
             <RoyalAICoachDrawer isOpen={isCoachOpen} onClose={() => setIsCoachOpen(false)} />
-          </motion.div>
-        </motion.div>
-      )}
-    </AnimatePresence>
+      </div>
+    </div>
   );
 };
